@@ -64,7 +64,7 @@ impl Job {
         let mut look = self.look.clone();
         let recording = !is_midi(&self.input);
         let song = if recording {
-            let heard = listen::transcribe(&self.input, status, progress, cancel)?;
+            let heard = listen::transcribe(&self.input, status, &mut |p| progress(p.done), cancel)?;
             status(&heard.summary());
             let temp = TempPath::new(".mid");
             let midi = self.keep_midi.as_deref().unwrap_or(temp.path());
