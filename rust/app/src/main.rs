@@ -382,21 +382,22 @@ fn save_settings(handle: AppHandle, settings: serde_json::Value) {
     }
 }
 
-#[derive(Serialize)]
-struct OldModels {
-    megabytes: u64,
+/// Megabytes the piano listener of an older NoteFall still takes up.
+#[tauri::command]
+fn old_model() -> Option<u64> {
+    models::old().map(|bytes| (bytes / 1_000_000).max(1))
 }
 
-/// Piano listeners from an older version that aren't used any more.
+/// Get the new piano listener and delete the old one.
 #[tauri::command]
-fn old_models() -> Option<OldModels> {
-    let bytes: u64 = models::leftovers().iter().map(|m| m.2).sum();
-    (bytes > 0).then_some(OldModels { megabytes: bytes / 1_000_000 })
-}
-
-#[tauri::command]
-fn delete_old_models() -> Reply<()> {
-    models::remove_leftovers().map_err(say)
+async fn replace_old_model(on: Channel<f64>) -> Reply<()> {
+    work(move || {
+        let mut tell = |f| {
+            let _ = on.send(f);
+        };
+        models::replace_old(&mut tell, &AtomicBool::new(false)).map_err(say)
+    })
+    .await
 }
 
 /// A song given on the command line, like with "Open with NoteFall".
@@ -431,8 +432,8 @@ fn main() -> ExitCode {
             show_video,
             load_settings,
             save_settings,
-            old_models,
-            delete_old_models,
+            old_model,
+            replace_old_model,
             first_song,
             update::check_update,
             update::install_update,
