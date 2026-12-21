@@ -1,0 +1,51 @@
+# Builds the piano listening model (Transkun, as ONNX) from its pip package and
+# publishes it on the "piano-model-2" release, where the app downloads it from.
+# Only needs running again if the export changes. The older "piano-model"
+# release stays, because NoteFall 0.5 to 0.7 still downloads from it.
+name: piano-model-2
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/models/transkun/*.py"
+      - ".github/workflows/piano-model-2.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyTorch and Transkun
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install torch==2.16.0 torchaudio==2.11.1 --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install transkun==2.0.1 "setuptools<80" onnx==1.24.0 onnxscript==0.7.2 onnxruntime==1.32.0
+      - name: Export, and check the notes against the original
+        run: |
+          mkdir -p out
+          curl -fL --retry 4 -o out/test-audio.mp3 https://raw.githubusercontent.com/qiuqiangkong/piano_transcription_inference/master/resources/cut_liszt.mp3
+          python scripts/models/transkun/export.py out out/test-audio.mp3
+          sha256sum out/*
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: piano-model-2
+          name: Piano model 2 (used by the app, not a NoteFall release)
+          prerelease: true
+          make_latest: false
+          body: |
+            The model NoteFall uses to turn piano recordings into notes, exported to ONNX from
+            Transkun 2.0.1 by Yujia Yan and Zhiyao Duan (ISMIR 2024), MIT licensed:
+            https://github.com/Yujia-Yan/Skipping-The-Frame-Level
+            test-audio.mp3 and test-notes.json are a recording and the notes the model should find in it.
+          files: |
+            out/piano-transkun.zip
+            out/test-audio.mp3
+            out/test-notes.json
