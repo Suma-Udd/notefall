@@ -1,0 +1,26 @@
+[package]
+name = "notefall-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "MIDI or piano recording in, falling notes video out"
+
+[lib]
+name = "notefall_engine"
+
+[[bin]]
+name = "notefall"
+path = "src/main.rs"
+
+[dependencies]
+midly = "0.5"
+tiny-skia = "0.11"
+rustybuzz = "0.20"
+rayon = "1"
+clap = { version = "4", features = ["derive"] }
+rustfft = "6"
+
+ureq = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
