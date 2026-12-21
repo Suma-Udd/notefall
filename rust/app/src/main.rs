@@ -45,8 +45,10 @@ struct Loaded {
 struct App {
     song: Mutex<Option<Arc<Loaded>>>,
     preview: Mutex<Option<(u32, Arc<Renderer>)>>,
+    /// stops the long job that's running
     cancel: Mutex<Arc<AtomicBool>>,
-    /// the page isn't drawing previews while this is on, so the video gets every core
+    /// there's a half written video on the disk while this is on
+    writing: AtomicBool,
     last_video: Mutex<Option<PathBuf>>,
 }
 
@@ -296,7 +298,8 @@ fn free_name(path: &Path) -> PathBuf {
 async fn create_video(recipe: Recipe, on: Channel<f64>, app: State<'_, App>) -> Reply<String> {
     let s = app.song()?;
     let stop = app.start();
-    let out = work(move || {
+    app.writing.store(true, Ordering::Relaxed);
+    let made = work(move || {
         let format = FORMATS.iter().find(|f| f.0 == recipe.format).unwrap_or(&FORMATS[0]);
         let mut opt =
             VideoOptions { width: format.2, height: format.3, fps: if recipe.smooth { 60 } else { 30 }, ..Default::default() };
@@ -320,7 +323,9 @@ async fn create_video(recipe: Recipe, on: Channel<f64>, app: State<'_, App>) -> 
         video::render(&s.song, &recipe.style.look(&s), &opt, &out, tell, &stop).map_err(say)?;
         Ok(out)
     })
-    .await?;
+    .await;
+    app.writing.store(false, Ordering::Relaxed);
+    let out = made?;
     *app.last_video.lock().unwrap() = Some(out.clone());
     Ok(out.file_name().unwrap_or_default().to_string_lossy().into_owned())
 }
@@ -413,7 +418,7 @@ fn main() -> ExitCode {
     if args.len() > 1 || args.first().is_some_and(|a| a.to_string_lossy().starts_with("--")) {
         return notefall_engine::cli::main();
     }
-    let run = tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(App::default())
@@ -438,9 +443,24 @@ fn main() -> ExitCode {
             update::check_update,
             update::install_update,
         ])
-        .run(tauri::generate_context!());
-    match run {
-        Ok(()) => ExitCode::SUCCESS,
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => {
+            app.run(|handle, event| {
+                if let tauri::RunEvent::Exit = event {
+                    // closed in the middle of a video: let it clean up what it started
+                    let app = handle.state::<App>();
+                    app.cancel.lock().unwrap().store(true, Ordering::Relaxed);
+                    for _ in 0..60 {
+                        if !app.writing.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                    }
+                }
+            });
+            ExitCode::SUCCESS
+        }
         Err(e) => {
             eprintln!("NoteFall couldn't open its window: {e}");
             ExitCode::FAILURE

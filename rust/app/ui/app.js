@@ -147,7 +147,7 @@ function swatch() {
 
 // dots, only while it's working -----------------------------------------------------------
 
-const dots = { cols: 54, rows: 96, lit: null, notes: [], done: 0, shown: 0 };
+const dots = { cols: 54, rows: 96, sheet: null, notes: [], done: 0, shown: 0 };
 
 function dotsStart() {
   const f = shape(), c = $('dots');
@@ -158,6 +158,7 @@ function dotsStart() {
   c.width = dots.cols * cell;
   c.height = dots.rows * cell;
   Object.assign(dots, { cell, notes: [], done: 0, shown: 0 });
+  dots.sheet = sheet();
   c.classList.remove('off');
 }
 
@@ -165,50 +166,66 @@ function dotsStop() {
   $('dots').classList.add('off');
 }
 
-function dotsDraw(colour) {
-  const { cols, rows, cell } = dots, c = $('dots').getContext('2d');
-  c.fillStyle = '#0b0b0b';
-  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+/** A sheet with a round hole for every dot. Laid over big pixels it turns them into dots, for almost no work. */
+function sheet() {
+  const { cols, rows, cell } = dots, c = document.createElement('canvas');
+  c.width = cols * cell;
+  c.height = rows * cell;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b0b0b';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      c.fillStyle = colour(x, y);
-      c.beginPath();
-      c.arc((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.36, 0, 7);
-      c.fill();
+      g.moveTo((x + 0.86) * cell, (y + 0.5) * cell);
+      g.arc((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.36, 0, 7);
     }
   }
+  g.fill();
+  return c;
+}
+
+/** Colour in what's on the small canvas, one pixel for each dot, and show it. */
+function dotsShow() {
+  const c = $('dots').getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(small, 0, 0, c.canvas.width, c.canvas.height);
+  c.drawImage(dots.sheet, 0, 0);
+}
+
+function smallCanvas() {
+  small.width = dots.cols;
+  small.height = dots.rows;
+  return small.getContext('2d', { willReadFrequently: true });
 }
 
 /** Listening: the notes appear along the recording, left to right, as they're heard. */
 function drawHeard() {
-  const { cols, rows } = dots, grid = new Uint8Array(cols * rows);
-  const edge = dots.shown * cols;
-  for (const [from, to, pitch] of dots.notes) {
-    const y = Math.round((1 - (pitch - 21) / 87) * (rows - 13)) + 6;
-    const end = Math.min(Math.max(Math.ceil(to * cols), Math.floor(from * cols) + 1), edge);
-    for (let x = Math.floor(from * cols); x < end; x++) grid[y * cols + x] = 1;
+  const { cols, rows } = dots, c = smallCanvas(), edge = dots.shown * cols;
+  c.fillStyle = '#1f1f1f';
+  c.fillRect(0, 0, cols, rows);
+  if (dots.shown < 1) {
+    c.fillStyle = '#6a6a6a';
+    c.fillRect(Math.floor(edge), 0, 1, rows);
   }
-  const line = Math.floor(edge);
-  dotsDraw((x, y) => {
-    if (grid[y * cols + x]) return '#fff';
-    return x === line && dots.shown < 1 ? '#6a6a6a' : '#1f1f1f';
-  });
+  c.fillStyle = '#fff';
+  for (const [from, to, pitch] of dots.notes) {
+    const x = Math.floor(from * cols);
+    const end = Math.ceil(Math.min(Math.max(Math.ceil(to * cols), x + 1), edge));
+    if (end > x) c.fillRect(x, Math.round((1 - (pitch - 21) / 87) * (rows - 13)) + 6, end - x, 1);
+  }
+  dotsShow();
 }
 
 /** Creating: the picture itself in dots, filling up from the bottom like the video does. */
 function drawPicture() {
-  const { cols, rows } = dots;
-  small.width = cols;
-  small.height = rows;
-  const c = small.getContext('2d', { willReadFrequently: true });
+  const { cols, rows } = dots, c = smallCanvas();
   c.imageSmoothingQuality = 'high';
   c.drawImage(front, 0, 0, cols, rows);
-  const px = c.getImageData(0, 0, cols, rows).data;
-  const line = rows * (1 - dots.shown);
-  dotsDraw((x, y) => {
-    const i = (y * cols + x) * 4;
-    return y >= line ? `rgb(${px[i]},${px[i + 1]},${px[i + 2]})` : '#262626';
-  });
+  c.fillStyle = '#262626';
+  c.fillRect(0, 0, cols, Math.round(rows * (1 - dots.shown)));
+  dotsShow();
 }
 
 async function dotsLoop() {

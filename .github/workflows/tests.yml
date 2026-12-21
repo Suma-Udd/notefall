@@ -24,3 +24,15 @@ jobs:
         run: pip install ".[dev]"
       - name: Run tests
         run: pytest -q
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install what the window needs
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev ffmpeg
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Run tests
+        run: cargo test --locked --manifest-path rust/Cargo.toml

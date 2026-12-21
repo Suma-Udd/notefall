@@ -1,7 +1,8 @@
 name: release
 
 # Builds the apps: a Windows installer (.exe), Mac disk images (.dmg) and a
-# Linux tar.gz. Run it from the Actions tab and type a new tag like v0.4.0 to
+# Linux tar.gz. Windows gets the Rust app in rust/, Mac and Linux the Python one
+# in notefall/ until they move over too. Run it from the Actions tab and type a new tag like v0.4.0 to
 # publish that release (leave it empty to only build). The version inside the
 # app is taken from the tag, and installed apps offer the update on next launch.
 on:
@@ -18,6 +19,7 @@ on:
     paths:
       - "scripts/**"
       - ".github/workflows/release.yml"
+      - "rust/**"
       - "pyproject.toml"
 
 permissions:
@@ -29,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-22.04]
+        os: [macos-latest, macos-15-intel, ubuntu-22.04]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,10 +53,6 @@ jobs:
               open(path, "w").write(re.sub(pat, new, s, count=1, flags=re.M))
           print("version", v)
           PY
-      - name: Install Inno Setup
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Install
         run: pip install pyinstaller .
       - name: Build
@@ -63,17 +61,9 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then APP=dist/NoteFall.app/Contents/MacOS/NoteFall;
-          elif [ "$RUNNER_OS" = "Windows" ]; then APP=dist/NoteFall/NoteFall.exe;
           else APP=dist/NoteFall/NoteFall; fi
           "$APP" examples/prelude_in_c.mid -o smoke.mp4 --size 270x480 --fps 10
           test -s smoke.mp4
-      - name: Smoke test the installer
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          ./dist/*-Setup.exe //VERYSILENT //SUPPRESSMSGBOXES //NORESTART
-          test -f "$LOCALAPPDATA/Programs/NoteFall/NoteFall.exe"
-          test -f "$LOCALAPPDATA/Programs/NoteFall/unins000.exe"
       - name: Check the disk image
         if: runner.os == 'macOS'
         run: hdiutil verify dist/*.dmg
@@ -82,10 +72,98 @@ jobs:
           name: app-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            dist/*.exe
             dist/*.dmg
-            dist/*.zip
             dist/*.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    env:
+      NOTEFALL: ${{ github.workspace }}\dist\NoteFall\NoteFall.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set the version from the tag
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag should look like v1.2.3, got $TAG"; exit 1; }
+          sed -i -E "0,/^version = \".*\"/s//version = \"${TAG#v}\"/" rust/Cargo.toml
+          cargo update --workspace --manifest-path rust/Cargo.toml
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Install Inno Setup
+        shell: pwsh
+        run: if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - run: pip install imageio-ffmpeg onnxruntime
+      - name: Build
+        run: python scripts/build_windows.py
+      - name: Make a video and listen to a recording
+        shell: pwsh
+        run: |
+          function Run { $p = Start-Process $env:NOTEFALL -ArgumentList $args -Wait -PassThru; if ($p.ExitCode) { throw "NoteFall $args failed" } }
+          Run examples/prelude_in_c.mid -o smoke.mp4 --size 270x480 --fps 10
+          if ((Get-Item smoke.mp4).Length -lt 10000) { throw "empty video" }
+          $audio = "https://github.com/Suma-Udd/notefall/releases/download/piano-model-2/test-audio.mp3"
+          Invoke-WebRequest $audio -OutFile recording.mp3
+          Run recording.mp3 -o heard.mp4 --size 270x480 --fps 10 --keep-midi heard.mid
+          if ((Get-Item heard.mid).Length -lt 2000) { throw "hardly any notes heard" }
+      - name: Update an installed 7.0 the way the app does it
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\NoteFall"
+          $old = "https://github.com/Suma-Udd/notefall/releases/download/v7.0.0/NoteFall-7.0.0-windows-x64-Setup.exe"
+          Invoke-WebRequest $old -OutFile old-setup.exe
+          Start-Process .\old-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          if (-not (Test-Path "$app\_internal")) { throw "the old version didn't install" }
+          Start-Process "$app\NoteFall.exe"
+          Start-Sleep 8
+          $setup = (Get-Item dist/*-Setup.exe).FullName
+          Start-Process $setup -ArgumentList "/SILENT","/SP-","/SUPPRESSMSGBOXES","/NORESTART","/CLOSEAPPLICATIONS"
+          Start-Sleep 60
+          if (Test-Path "$app\_internal") { throw "files of the old version are still there" }
+          foreach ($f in "NoteFall.exe","ffmpeg.exe","onnxruntime.dll","unins000.exe") { if (-not (Test-Path "$app\$f")) { throw "$f is missing" } }
+          $same = (Get-FileHash "$app\NoteFall.exe").Hash -eq (Get-FileHash $env:NOTEFALL).Hash
+          if (-not $same) { throw "that's not the new NoteFall" }
+          Get-ChildItem $app
+          $entry = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like "NoteFall*"
+          $entry | Format-List DisplayName, DisplayVersion
+          if (@($entry).Count -ne 1) { throw "NoteFall should be in the list of apps once" }
+          if (-not (Get-Process NoteFall -ErrorAction SilentlyContinue)) { throw "it didn't open again by itself" }
+      - name: Take pictures of the window
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $i.Save("$pwd\$name.png")
+          }
+          Shot "window-first"
+          Stop-Process -Name NoteFall
+          Start-Process "$env:LOCALAPPDATA\Programs\NoteFall\NoteFall.exe" -ArgumentList "$pwd\examples\prelude_in_c.mid"
+          Start-Sleep 20
+          Shot "window-song"
+          Stop-Process -Name NoteFall
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-check
+          path: |
+            window-*.png
+            heard.mid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-windows
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.zip
 
   python-package:
     runs-on: ubuntu-latest
@@ -107,12 +185,13 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
-    needs: [app, python-package]
+    needs: [app, windows, python-package]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: "{app-*,python-package}"
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
