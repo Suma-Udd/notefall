@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use crate::media::{self, TempPath};
+use crate::listen;
+use crate::media::TempPath;
 use crate::midi::Song;
 use crate::render::Look;
 use crate::video::{self, VideoOptions};
@@ -59,11 +60,24 @@ impl Job {
         if same_file(&self.input, &self.out) {
             return Err(Error::user("the video would overwrite your file, pick another name"));
         }
-        if !is_midi(&self.input) {
-            return Err(Error::user("listening to recordings isn't built yet"));
-        }
-        let song = Song::open(&self.input)?;
         let mut opt = self.video.clone();
+        let mut look = self.look.clone();
+        let recording = !is_midi(&self.input);
+        let song = if recording {
+            let heard = listen::transcribe(&self.input, status, progress, cancel)?;
+            status(&heard.summary());
+            let temp = TempPath::new(".mid");
+            let midi = self.keep_midi.as_deref().unwrap_or(temp.path());
+            heard.save_midi(midi)?;
+            if self.sound == Sound::Auto {
+                opt.audio_end = heard.music_end;
+            }
+            // a recording has no real tempo, so bar lines would be made up
+            look.bar_lines = false;
+            Song::open(midi)?
+        } else {
+            Song::open(&self.input)?
+        };
         let mut wav = None;
         opt.audio = match &self.sound {
             Sound::None => None,
@@ -71,23 +85,15 @@ impl Job {
                 return Err(Error::user(format!("can't find the sound file {}", p.display())));
             }
             Sound::File(p) => Some(p.clone()),
+            Sound::Auto if recording => Some(self.input.clone()),
             Sound::Auto | Sound::Piano => {
-                status("Making a piano sound...");
+                status("Making a piano sound");
                 let t = wav.insert(TempPath::new(".wav"));
                 synth::synth(&song, t.path())?;
                 Some(t.path().to_path_buf())
             }
         };
-        status(&format!("Drawing the video ({}x{}, {} fps)...", opt.width, opt.height, opt.fps));
-        video::render(&song, &self.look, &opt, &self.out, |f| progress(f), cancel)
+        status(&format!("Drawing the video ({}x{}, {} fps)", opt.width, opt.height, opt.fps));
+        video::render(&song, &look, &opt, &self.out, |f| progress(f), cancel)
     }
-}
-
-/// Whether there's sound in a file, with a message that fits when there isn't.
-pub fn check_recording(path: &Path) -> Result<()> {
-    if media::probe(path)?.has_audio {
-        return Ok(());
-    }
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    Err(Error::user(format!("{name} doesn't look like a MIDI file or a recording with sound in it")))
 }
