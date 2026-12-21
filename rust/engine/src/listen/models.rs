@@ -5,38 +5,18 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
-use super::{bytedance::ByteDance, Listener};
+use sha2::{Digest, Sha256};
+use ureq::tls::{RootCerts, TlsConfig};
+
 use crate::{Error, Result};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    ByteDance,
-}
+const FILE: &str = "piano-transkun.zip";
+const URL: &str = "https://github.com/Suma-Udd/notefall/releases/download/piano-model-2/piano-transkun.zip";
+const BYTES: u64 = 57_953_143;
+const SHA256: &str = "d1bb760e73c4e809f8f8533f33494a046d432f41899b37f0ed288f39a9d1e78e";
 
-#[derive(Debug, Clone, Copy)]
-pub struct Model {
-    pub kind: Kind,
-    /// what the app calls it
-    pub name: &'static str,
-    pub file: &'static str,
-    pub url: &'static str,
-    /// anything smaller than this is a broken download
-    pub min_bytes: u64,
-}
-
-pub const BYTEDANCE: Model = Model {
-    kind: Kind::ByteDance,
-    name: "ByteDance piano",
-    file: "piano-transcription.onnx",
-    url: "https://github.com/Suma-Udd/notefall/releases/download/piano-model/piano-transcription.onnx",
-    min_bytes: 50_000_000,
-};
-
-/// The one NoteFall listens with.
-pub const CURRENT: Model = BYTEDANCE;
-
-/// Every network NoteFall has ever downloaded, so old ones can be found and removed.
-const ALL: [Model; 1] = [BYTEDANCE];
+/// The network NoteFall listened with before this one.
+const OLD: &str = "piano-transcription.onnx";
 
 /// NoteFall's own folder for networks. The same one the Python app used.
 pub fn dir() -> PathBuf {
@@ -51,48 +31,55 @@ pub fn dir() -> PathBuf {
     }
 }
 
-fn good(path: &Path, m: &Model) -> bool {
-    path.metadata().is_ok_and(|f| f.is_file() && f.len() >= m.min_bytes)
-}
-
 /// The network's file, if it's here. $NOTEFALL_PIANO_MODEL points at one somewhere else.
-pub fn installed(m: &Model) -> Option<PathBuf> {
-    let named = std::env::var_os("NOTEFALL_PIANO_MODEL").map(PathBuf::from).filter(|_| m.kind == CURRENT.kind);
-    named.into_iter().chain([dir().join(m.file)]).find(|p| good(p, m))
+pub fn installed() -> Option<PathBuf> {
+    let named = std::env::var_os("NOTEFALL_PIANO_MODEL").map(PathBuf::from).filter(|p| p.is_file());
+    // it only gets this name once it was checked, so the size is enough here
+    named.or_else(|| Some(dir().join(FILE)).filter(|p| p.metadata().is_ok_and(|f| f.len() == BYTES)))
 }
 
-/// Networks from older versions that are still taking up space: (name, file, bytes).
-pub fn leftovers() -> Vec<(&'static str, PathBuf, u64)> {
-    ALL.iter()
-        .filter(|m| m.kind != CURRENT.kind)
-        .filter_map(|m| {
-            let p = dir().join(m.file);
-            Some((m.name, p.clone(), p.metadata().ok()?.len()))
-        })
-        .collect()
+/// How many bytes the network from an older NoteFall still takes up, if it's there.
+pub fn old() -> Option<u64> {
+    dir().join(OLD).metadata().ok().filter(|f| f.is_file()).map(|f| f.len())
 }
 
-/// Delete the networks `leftovers` found. Never touches the current one.
-pub fn remove_leftovers() -> Result<()> {
-    for (name, path, _) in leftovers() {
-        std::fs::remove_file(&path).map_err(|e| Error::user(format!("couldn't delete the {name} model ({e})")))?;
+/// Get the new network, then delete the old one. Nothing is deleted if the new one can't be had.
+pub fn replace_old(progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<()> {
+    if !dir().join(FILE).metadata().is_ok_and(|f| f.len() == BYTES) {
+        download(progress, cancel)?;
     }
-    Ok(())
+    std::fs::remove_file(dir().join(OLD))
+        .map_err(|e| Error::user(format!("the new piano listener is ready, but the old one couldn't be deleted ({e})")))
 }
 
-/// Fetch a network once.
-pub fn download(m: &Model, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<PathBuf> {
+/// Fetch the network, once.
+pub fn download(progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<PathBuf> {
     let folder = dir();
     std::fs::create_dir_all(&folder)?;
-    let to = folder.join(m.file);
-    fetch(m.url, &to, m.min_bytes, progress, cancel).map_err(|e| match e {
-        Error::User(why) => Error::user(format!(
+    let (to, part) = (folder.join(FILE), folder.join(format!("{FILE}.new")));
+    let got = fetch(URL, &part, BYTES, progress, cancel).and_then(|()| {
+        if sha256(&part)? != SHA256 {
+            return Err(Error::user("the file arrived damaged"));
+        }
+        Ok(std::fs::rename(&part, &to)?)
+    });
+    if got.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    got.map_err(|e| match e {
+        Error::Cancelled => e,
+        why => Error::user(format!(
             "couldn't download the piano listener ({why}). It's needed once for recordings, \
              so check your internet and try again."
         )),
-        e => e,
     })?;
     Ok(to)
+}
+
+fn sha256(path: &Path) -> Result<String> {
+    let mut hash = Sha256::new();
+    std::io::copy(&mut std::fs::File::open(path)?, &mut hash)?;
+    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Download `url` to `to`. The file only appears there once it's complete.
@@ -104,7 +91,10 @@ pub fn fetch(
     cancel: &AtomicBool,
 ) -> Result<()> {
     let say = |e: ureq::Error| Error::user(e.to_string());
+    // trust what the computer trusts, schools and virus scanners often put their own certificate in between
+    let tls = TlsConfig::builder().root_certs(RootCerts::PlatformVerifier).build();
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(tls)
         .timeout_connect(Some(std::time::Duration::from_secs(20)))
         .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
         .user_agent("NoteFall")
@@ -168,7 +158,7 @@ fn runtime() -> Result<&'static ort::environment::Environment> {
     .map_err(|e| Error::user(format!("the piano listener couldn't start ({e}). Reinstalling NoteFall fixes it.")))
 }
 
-pub(super) fn session(path: &Path) -> Result<ort::session::Session> {
+pub(super) fn session(network: &[u8]) -> Result<ort::session::Session> {
     let say = |e: String| Error::user(format!("the piano listener couldn't start ({e})"));
     // leave a core for the window, so it stays smooth
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1);
@@ -176,13 +166,6 @@ pub(super) fn session(path: &Path) -> Result<ort::session::Session> {
         .map_err(|e| say(e.to_string()))?
         .with_intra_threads(threads)
         .map_err(|e| say(e.to_string()))?
-        .commit_from_file(path)
+        .commit_from_memory(network)
         .map_err(|e| say(e.to_string()))
-}
-
-pub fn open(m: &Model) -> Result<Box<dyn Listener>> {
-    let path = installed(m).ok_or_else(|| Error::user("the piano listener isn't downloaded yet"))?;
-    match m.kind {
-        Kind::ByteDance => Ok(Box::new(ByteDance::open(&path)?)),
-    }
 }

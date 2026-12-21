@@ -1,11 +1,10 @@
 //! Recordings to notes.
 //!
-//! The network itself sits behind [`Listener`], so a better one can replace it
-//! without touching anything here: getting the sound out of the file,
-//! correcting the tuning and loudness, and taking off the end jingle.
+//! The network itself is in [`transkun`]. Around it: getting the sound out of
+//! the file, correcting the tuning, and taking off the end jingle.
 
-mod bytedance;
 pub mod models;
+mod transkun;
 
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -17,6 +16,10 @@ use crate::media;
 use crate::midi::{self, MidiNote, OutTrack};
 use crate::notes::Note;
 use crate::{Error, Result};
+use transkun::Transkun;
+
+/// The tuning and jingle checks were made for this sample rate.
+const EAR: u32 = 16000;
 
 /// A note as it was heard, in seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -33,9 +36,8 @@ pub struct Take {
     pub notes: Vec<Heard>,
     /// (down, up) times of the sustain pedal
     pub pedal: Vec<(f64, f64)>,
-    /// how sure it was of the notes, 0..1. Below `hard_below` the notes get unreliable.
-    pub clarity: f64,
-    pub hard_below: f64,
+    /// it wasn't sure of many notes, so more of them than usual can be wrong
+    pub hard_to_hear: bool,
 }
 
 /// How far the listening is, and what it just heard.
@@ -45,13 +47,6 @@ pub struct Progress {
     pub done: f64,
     /// (start, end, pitch), where 0..1 is the whole recording. Rough, just to look at.
     pub fresh: Vec<(f32, f32, u8)>,
-}
-
-/// A network that writes down piano notes.
-pub trait Listener {
-    /// The sample rate it wants, in Hz.
-    fn rate(&self) -> u32;
-    fn listen(&mut self, audio: &[f32], progress: &mut dyn FnMut(Progress), cancel: &AtomicBool) -> Result<Take>;
 }
 
 /// The notes of a recording and how the listening went.
@@ -77,28 +72,30 @@ pub fn transcribe(
     if !media::probe(path)?.has_audio {
         return Err(Error::user(format!("{name} doesn't look like a MIDI file or a recording with sound in it")));
     }
-    if models::installed(&models::CURRENT).is_none() {
-        status("Getting the piano listener ready, only this first time");
-        models::download(&models::CURRENT, &mut |done| progress(Progress { done, fresh: vec![] }), cancel)?;
-    }
+    let model = match models::installed() {
+        Some(m) => m,
+        None => {
+            status("Getting the piano listener ready, only this first time");
+            models::download(&mut |done| progress(Progress { done, fresh: vec![] }), cancel)?
+        }
+    };
     status("Listening");
-    let mut listener = models::open(&models::CURRENT)?;
-    let rate = listener.rate();
-    let mut audio = media::load_audio(path, rate)?;
-    let (cents, sure) = tuning_cents(&audio, rate);
+    let mut ear = media::load_audio(path, EAR)?;
+    let (cents, sure) = tuning_cents(&ear, EAR);
     let mut out = Transcript::default();
     let mut stretch = 1.0;
-    if sure > 0.25 && cents.abs() > 6.0 {
+    // the network copes with a piano that's a little off, so those are left as they are
+    if sure > 0.25 && cents.abs() > 15.0 {
         // read it again a touch slower or faster, which moves the pitch onto 440
         stretch = 2f64.powf(cents / 1200.0);
-        audio = media::load_audio(path, (rate as f64 * stretch).round() as u32)?;
+        ear = media::load_audio(path, (EAR as f64 * stretch).round() as u32)?;
         out.tuning = cents;
     }
-    level(&mut audio);
-    let take = listener.listen(&audio, progress, cancel)?;
+    let audio = media::load_audio(path, (transkun::RATE as f64 * stretch).round() as u32)?;
+    let take = Transkun::open(&model)?.listen(&audio, progress, cancel)?;
     let (mut notes, mut pedal) = (take.notes, take.pedal);
-    out.hard_to_hear = take.clarity < take.hard_below;
-    if let Some(cut) = end_jingle(&audio, rate, &notes) {
+    out.hard_to_hear = take.hard_to_hear;
+    if let Some(cut) = end_jingle(&ear, EAR, &notes) {
         notes.retain(|n| n.start < cut);
         pedal.retain(|p| p.0 < cut);
         pedal.iter_mut().for_each(|p| p.1 = p.1.min(cut));
@@ -218,25 +215,6 @@ pub fn tuning_cents(audio: &[f32], rate: u32) -> (f64, f64) {
     (im.atan2(re) / std::f64::consts::TAU * 100.0, re.hypot(im) / total)
 }
 
-/// Bring a recording to about the loudness the network is used to.
-///
-/// A very quiet one loses its soft notes otherwise. Loud ones are only turned
-/// down, never pushed into clipping.
-fn level(audio: &mut [f32]) {
-    let rms = (audio.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / audio.len().max(1) as f64).sqrt();
-    if rms < 1e-6 {
-        return;
-    }
-    let mut gain = 0.07 / rms;
-    let mut some: Vec<f32> = audio.iter().step_by(7).map(|v| v.abs()).collect();
-    let at = ((some.len() - 1) as f64 * 0.999) as usize;
-    let top = *some.select_nth_unstable_by(at, f32::total_cmp).1 as f64;
-    if top * gain > 0.7 {
-        gain = 0.7 / top;
-    }
-    audio.iter_mut().for_each(|v| *v = (*v as f64 * gain) as f32);
-}
-
 /// How much louder a note's fundamental is than its octave. A piano string always
 /// carries a clear octave above the note, a synth beep often has none.
 fn tone_purity(audio: &[f32], rate: u32, start: f64, pitch: u8) -> f64 {
@@ -292,18 +270,9 @@ mod tests {
     #[test]
     fn hears_how_far_off_a_piano_is() {
         for off in [-30.0, 0.0, 22.0] {
-            let (cents, sure) = tuning_cents(&tone(440.0 * 2f64.powf(off / 1200.0), 6.0, 16000), 16000);
+            let (cents, sure) = tuning_cents(&tone(440.0 * 2f64.powf(off / 1200.0), 12.0, 16000), 16000);
             assert!((cents - off).abs() < 2.0, "{off} came out as {cents}");
             assert!(sure > 0.8);
         }
-    }
-
-    #[test]
-    fn quiet_recordings_are_turned_up_without_clipping() {
-        let mut a = tone(220.0, 1.0, 16000);
-        a.iter_mut().for_each(|v| *v *= 0.01);
-        level(&mut a);
-        let top = a.iter().fold(0.0f32, |m, v| m.max(v.abs()));
-        assert!(top > 0.1 && top <= 0.75, "{top}");
     }
 }
