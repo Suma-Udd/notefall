@@ -12,3 +12,4 @@ docs/media/demo-quick.mp4
 
 # Rust build output
 rust/target/
+rust/app/gen/

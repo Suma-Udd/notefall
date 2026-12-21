@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NoteFall</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body class="dark" data-screen="empty">
+<div class="wash" aria-hidden="true"><canvas id="wash" width="54" height="96"></canvas></div>
+<img class="keys" src="keys.jpg" alt="">
+
+<div class="drag" data-tauri-drag-region></div>
+<div class="win">
+  <button id="min" aria-label="Minimise"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
+  <button id="max" aria-label="Maximise"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg></button>
+  <button id="close" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M.5 .5l9 9M9.500 .5l-9 9"/></svg></button>
+</div>
+
+<main class="stage" id="stage">
+  <button class="video" id="video" aria-label="Pause preview">
+    <canvas id="a" class="pic"></canvas><canvas id="b" class="pic"></canvas>
+    <canvas id="dots" class="pic"></canvas>
+    <span class="paused" aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22"><path d="M4 2.600v16.800c0 .8.900 1.300 1.600.900l12.600-8.400c.600-.400.600-1.400 0-1.800L5.600 1.700C4.900 1.300 4 1.800 4 2.600z"/></svg></span>
+  </button>
+</main>
+
+<section class="empty">
+  <h1>Drop in a MIDI file or a piano recording</h1>
+  <button class="b p big" data-do="pick">Choose a song</button>
+</section>
+
+<section class="busy">
+  <span id="pct" class="pct" role="progressbar" aria-valuemin="0" aria-valuemax="100">0%</span>
+  <span id="doing" class="doing"></span>
+  <button class="b" id="stop">Cancel</button>
+</section>
+
+<section class="dock found">
+  <span class="say" id="heard">Notes found</span>
+  <button class="b" data-do="midi">Save as MIDI</button>
+  <button class="b p" data-do="edit">Make a video</button>
+</section>
+
+<section class="dock done">
+  <button class="b icon" data-do="edit" aria-label="Back"><svg class="i" viewBox="0 0 18 18"><path d="M11 3.500L5.500 9l5.500 5.500"/></svg></button>
+  <span class="say">Your video is ready</span>
+  <button class="b" data-do="show">Show in folder</button>
+  <button class="b p" data-do="play">Play</button>
+</section>
+
+<section class="bar" id="bar">
+  <div class="tray" id="tray">
+    <div class="panel looks" data-tray="look" role="group" aria-label="Looks"></div>
+    <div class="panel formats" data-tray="format" role="group" aria-label="Formats"></div>
+    <div class="panel sounds" data-tray="sound" role="group" aria-label="Sounds"></div>
+    <div class="panel song" data-tray="song">
+      <div class="about"><b id="file"></b><span id="note"></span></div>
+      <label><span>Title on the video</span><input id="title" placeholder="Optional" maxlength="60" spellcheck="false" autocomplete="off"></label>
+      <button class="b soft" data-do="pick">Choose another</button>
+    </div>
+    <div class="panel more" data-tray="more">
+      <div><button role="switch" data-flip="hands">Hands on the keys<i></i></button><button role="switch" data-flip="sparks">Sparks<i></i></button></div>
+      <div><button role="switch" data-flip="smooth">Smooth motion, 60 fps<i></i></button><button role="switch" data-flip="ring">Notes ring with the pedal<i></i></button></div>
+      <div>
+        <div class="seg" role="group" aria-label="Appearance"><button class="b" data-mode="light">Light</button><button class="b" data-mode="dark">Dark</button></div>
+        <div class="about-app"><span id="version"></span><button data-do="update" id="update">Check for updates</button></div>
+      </div>
+      <div class="old" id="old" hidden><span></span><button class="b soft" data-do="clean">Delete it</button></div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="b" data-open="song" aria-label="Song"><svg class="i" viewBox="0 0 18 18"><path d="M6.500 13.500V4l8-1.700v9.500"/><circle cx="4.500" cy="13.500" r="2"/><circle cx="12.500" cy="11.800" r="2"/></svg><span id="name"></span></button>
+    <button class="b" data-open="format" aria-label="Format"><span class="shape"><i id="shape"></i></span><span id="format-name"></span></button>
+    <button class="b" data-open="look" aria-label="Look"><canvas id="look-pic" class="dot" width="40" height="40"></canvas><span id="look-name"></span></button>
+    <button class="b" data-open="sound" aria-label="Sound"><svg class="i" viewBox="0 0 18 18"><path id="sound-glyph"/></svg><span id="sound-name"></span></button>
+    <button class="b icon" data-open="more" aria-label="More"><svg class="i fill" viewBox="0 0 18 18"><circle cx="3.500" cy="9" r="1.400"/><circle cx="9" cy="9" r="1.400"/><circle cx="14.500" cy="9" r="1.400"/></svg></button>
+    <span class="gap"></span>
+    <button class="b" data-do="midi" id="midi">Save as MIDI</button>
+    <button class="b p" data-do="create">Create Video</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="drop" aria-hidden="true"><span>Drop it here</span></div>
+</body>
+</html>

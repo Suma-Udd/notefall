@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ort::session::Session;
 use ort::value::Tensor;
 
-use super::{models, Heard, Listener, Take};
+use super::{models, Heard, Listener, Progress, Take};
 use crate::{Error, Result};
 
 const RATE: usize = 16000;
@@ -52,12 +52,14 @@ impl ByteDance {
 
     /// Like the original: 10 s windows that overlap by half, and each one keeps
     /// its middle half when they're stitched back together.
-    fn run(&mut self, audio: &[f32], progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<Vec<Roll>> {
+    fn run(&mut self, audio: &[f32], progress: &mut dyn FnMut(Progress), cancel: &AtomicBool) -> Result<Vec<Roll>> {
         let say = |e: ort::Error| Error::user(format!("listening stopped unexpectedly ({e})"));
         let mut padded = audio.to_vec();
         padded.resize(audio.len().div_ceil(SEGMENT).max(1) * SEGMENT, 0.0);
         let starts: Vec<usize> = (0..=padded.len() - SEGMENT).step_by(SEGMENT / 2).collect();
         let mut rolls = vec![Roll::default(); 7];
+        let frames = audio.len() * FPS / RATE + 1;
+        let mut shown = 0;
         for (i, &s) in starts.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) {
                 return Err(Error::Cancelled);
@@ -78,9 +80,10 @@ impl ByteDance {
                 roll.n = n;
                 roll.v.extend(&v[from * n..to * n]);
             }
-            progress((i + 1) as f64 / starts.len() as f64);
+            let seen = rolls[FRAME].frames();
+            progress(Progress { done: (i + 1) as f64 / starts.len() as f64, fresh: sketch(&rolls[FRAME], shown, frames) });
+            shown = seen;
         }
-        let frames = audio.len() * FPS / RATE + 1;
         for r in &mut rolls {
             r.v.truncate(frames * r.n);
         }
@@ -93,12 +96,34 @@ impl Listener for ByteDance {
         RATE as u32
     }
 
-    fn listen(&mut self, audio: &[f32], progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<Take> {
+    fn listen(&mut self, audio: &[f32], progress: &mut dyn FnMut(Progress), cancel: &AtomicBool) -> Result<Take> {
         let out = self.run(audio, progress, cancel)?;
         let (notes, pedal) = decode(&out);
         let clarity = clarity(&out[ONSET], &notes);
         Ok(Take { notes: key_lengths(notes, &pedal), pedal, clarity, hard_below: 0.855 })
     }
+}
+
+/// Roughly which keys sounded from frame `from` on, to show while listening.
+fn sketch(frame: &Roll, from: usize, total: usize) -> Vec<(f32, f32, u8)> {
+    let at = |i: usize| (i as f32 / total as f32).min(1.0);
+    let end = frame.frames().min(total);
+    let mut out = vec![];
+    for k in 0..frame.n {
+        let mut since = None;
+        for i in from..=end {
+            let on = i < end && frame.v[i * frame.n + k] > 0.3;
+            match (on, since) {
+                (true, None) => since = Some(i),
+                (false, Some(s)) => {
+                    out.push((at(s), at(i), (k + LOWEST) as u8));
+                    since = None;
+                }
+                _ => {}
+            }
+        }
+    }
+    out
 }
 
 /// Peaks of an onset or offset curve: Some(sub-frame shift) where there is one.

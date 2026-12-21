@@ -3,6 +3,7 @@
 //! The app window and the command line both sit on top of this crate.
 
 pub mod chords;
+pub mod cli;
 pub mod draw;
 mod drawn;
 pub mod error;

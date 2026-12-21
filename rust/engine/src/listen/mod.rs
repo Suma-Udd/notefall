@@ -38,11 +38,20 @@ pub struct Take {
     pub hard_below: f64,
 }
 
+/// How far the listening is, and what it just heard.
+#[derive(Debug, Clone, Default)]
+pub struct Progress {
+    /// 0..1
+    pub done: f64,
+    /// (start, end, pitch), where 0..1 is the whole recording. Rough, just to look at.
+    pub fresh: Vec<(f32, f32, u8)>,
+}
+
 /// A network that writes down piano notes.
 pub trait Listener {
     /// The sample rate it wants, in Hz.
     fn rate(&self) -> u32;
-    fn listen(&mut self, audio: &[f32], progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<Take>;
+    fn listen(&mut self, audio: &[f32], progress: &mut dyn FnMut(Progress), cancel: &AtomicBool) -> Result<Take>;
 }
 
 /// The notes of a recording and how the listening went.
@@ -61,7 +70,7 @@ pub struct Transcript {
 pub fn transcribe(
     path: &Path,
     status: &mut dyn FnMut(&str),
-    progress: &mut dyn FnMut(f64),
+    progress: &mut dyn FnMut(Progress),
     cancel: &AtomicBool,
 ) -> Result<Transcript> {
     let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -70,7 +79,7 @@ pub fn transcribe(
     }
     if models::installed(&models::CURRENT).is_none() {
         status("Getting the piano listener ready, only this first time");
-        models::download(&models::CURRENT, progress, cancel)?;
+        models::download(&models::CURRENT, &mut |done| progress(Progress { done, fresh: vec![] }), cancel)?;
     }
     status("Listening");
     let mut listener = models::open(&models::CURRENT)?;
