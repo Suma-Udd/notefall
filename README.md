@@ -89,11 +89,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/app-dark.png">
-    <img src="docs/media/app-light.png" width="820" alt="The NoteFall app">
+    <img src="docs/media/app-light.png" width="820" alt="The NoteFall app on Windows">
   </picture>
 </p>
 
-<p align="center"><sub>Light and dark mode. It follows your computer, and the button in the corner switches it.</sub></p>
+<p align="center"><sub>The new Windows app, in dark and light. Mac and Linux still have the older window with the same looks, their new one comes later.</sub></p>
 
 ## Get it
 
@@ -149,7 +149,7 @@ You only do this once.
 <summary><b>How do updates work?</b></summary>
 <br>
 
-NoteFall checks for a new version when it opens, and you can check any time with the **Check for updates** button under **Create Video**. On Windows one click downloads the new version, installs it and reopens the app. On Mac and Linux it opens the download page.
+NoteFall checks for a new version when it opens, and you can check any time with **Check for updates** (in the three dots menu on Windows, under **Create Video** on Mac and Linux). On Windows one click downloads the new version, installs it and reopens the app. On Mac and Linux it opens the download page.
 
 On 0.3.0 or older, download the new version by hand once. After that it's automatic.
 
@@ -181,7 +181,7 @@ curl -LsSf https://raw.githubusercontent.com/Suma-Udd/notefall/main/scripts/inst
   <tr>
     <td width="25%" valign="top">
       <h3>🎵 Pick a song</h3>
-      Click <b>Choose…</b> and pick a MIDI or a recording. To try it, use <a href="examples/prelude_in_c.mid">prelude_in_c.mid</a>.
+      Drop in a MIDI or a recording, or click to choose one. To try it, use <a href="examples/prelude_in_c.mid">prelude_in_c.mid</a>.
     </td>
     <td width="25%" valign="top">
       <h3>🎨 Make it yours</h3>
@@ -189,7 +189,7 @@ curl -LsSf https://raw.githubusercontent.com/Suma-Udd/notefall/main/scripts/inst
     </td>
     <td width="25%" valign="top">
       <h3>🎬 Create Video</h3>
-      Pick where to save it and let it render.
+      Let it render. On Windows the video lands next to your song, on Mac and Linux you pick the place.
     </td>
     <td width="25%" valign="top">
       <h3>▶️ Play it</h3>
@@ -199,7 +199,7 @@ curl -LsSf https://raw.githubusercontent.com/Suma-Udd/notefall/main/scripts/inst
 </table>
 
 > [!TIP]
-> A MIDI file is exact, a recording is a very good guess. For the cleanest result from a recording, use one with just the piano in a quiet room. After listening, **Notes as MIDI · Save…** gives you the notes as a MIDI file too.
+> A MIDI file is exact, a recording is a very good guess. For the cleanest result from a recording, use one with just the piano in a quiet room. After listening you can save the notes as a MIDI file too.
 
 ## Learn more
 
@@ -242,11 +242,13 @@ NoteFall stands on the shoulders of some great free projects:
 
 | what | who and license |
 | --- | --- |
-| Listening to recordings | ByteDance's [piano transcription](https://github.com/bytedance/piano_transcription) model by Kong et al., MIT ([notice](docs/licenses/piano-transcription.md)) |
-| Backup listener | [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify, Apache 2.0 |
+| Listening to recordings, Windows | [Transkun](https://github.com/Yujia-Yan/Transkun) by Yujia Yan and Zhiyao Duan, MIT ([notice](docs/licenses/transkun.md)) |
+| Listening to recordings, Mac and Linux | ByteDance's [piano transcription](https://github.com/bytedance/piano_transcription) model by Kong et al., MIT ([notice](docs/licenses/piano-transcription.md)) |
+| Backup listener, Mac and Linux | [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify, Apache 2.0 |
 | Fonts | [Inter](https://rsms.me/inter/), [Kalam](https://fonts.google.com/specimen/Kalam), [Caveat](https://fonts.google.com/specimen/Caveat), [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display), [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand), [Nunito](https://fonts.google.com/specimen/Nunito) and [Fredoka](https://fonts.google.com/specimen/Fredoka), all OFL |
 | Reading MIDI | [pretty_midi](https://github.com/craffel/pretty-midi) |
 | Making the video | [FFmpeg](https://ffmpeg.org) |
+| The Windows app | [Tauri](https://tauri.app), [tiny-skia](https://github.com/linebender/tiny-skia) and [ONNX Runtime](https://onnxruntime.ai) |
 
 <sub>The full Basic Pitch and font licenses are in [`notefall/assets`](notefall/assets).</sub>
 

@@ -22,7 +22,10 @@ No MIDI at all? Use a recording.
 
 Pick an audio or video file (mp3, wav, m4a, mp4, mov and more) and NoteFall figures out the notes by itself, right on your computer, and keeps the real sound under the video.
 
-It listens with a model trained only on piano (ByteDance's high resolution piano transcription), which gets around 96% of notes right on clean piano recordings and also hears the sustain pedal and how hard each key was hit. The model is about 150 MB, so the app downloads it once, the first time you use a recording. If it can't (no internet), NoteFall falls back to Basic Pitch, a smaller general purpose listener that's a lot less accurate on piano.
+It listens with a model made only for piano, which also hears the sustain pedal and how hard each key was hit. The app downloads it once, the first time you use a recording, so you need internet for that.
+
+- **Windows** uses Transkun (58 MB). In our tests it got about 99% of note starts right on clean recordings, and 93% on phone recordings in an echoey room.
+- **Mac and Linux** use ByteDance's piano transcription (about 150 MB), which gets around 96% right on clean recordings. Without internet they fall back to Basic Pitch, a smaller listener that's a lot less accurate on piano.
 
 Be realistic about this part though. **A MIDI file is exact, a recording is a very good guess.** Phone recordings, TikTok or YouTube rips, a lot of room echo, singing or other instruments in the background all make it miss some quiet notes and invent a few that weren't there. For the best result, record just the piano in a quiet room, or use MIDI if your piano can make one.
 
@@ -36,16 +39,16 @@ When you hold the sustain pedal, a note keeps ringing after you let go of the ke
 - **Turn on "Notes ring with the pedal"** (or use `--sustain pedal`) and blocks last as long as the sound does. If a key is played again while the pedal is down, the old block stops there, like on a real piano.
 - **The sound always follows the pedal** either way, and a small **Sustain** sign lights up above the keys while it's down.
 
-With a recording, the piano model hears the pedal too, so this works there as well (Basic Pitch can't, so then blocks just follow how long each note sounds).
+With a recording, the piano model hears the pedal too, so this works there as well.
 
-One honest limit: with the pedal down nobody can hear the exact moment a finger left the key, because the note keeps ringing. So for pedalled notes NoteFall ends the block when that hand plays its next note, which is how you'd play it anyway. Before listening it also corrects a piano that's a little out of tune and evens out the volume. In the app, **Notes as MIDI · Save…** in the Song card keeps what it heard as a MIDI file.
+One honest limit: with the pedal down nobody can hear the exact moment a finger left the key, because the note keeps ringing. So the lengths of pedalled notes are a good guess. Before listening NoteFall also corrects a piano that's out of tune. When it's done, **Save as MIDI** keeps what it heard as a MIDI file.
 
 ## The settings in the app
 
 | setting | what it does |
 | --- | --- |
 | Format | Phone is 1080 × 1920 for TikTok, Reels and Shorts. YouTube is 1920 × 1080. Square is 1080 × 1080. |
-| Look | Five glowing colour themes, plus **Paper**: a sketchbook page with every note and key named and the chord that's playing. The preview shows each one. |
+| Look | Five glowing colour themes and five hand made pages with every note and key named and the chord that's playing. |
 | Title | Text in the top corner. Leave it empty for none. |
 | Sound | **Piano** makes a piano sound from your MIDI. **Recording** uses your own audio or video file. **None** makes a silent video. |
 | Smooth motion | 60 frames a second. Turn it off for 30, which renders twice as fast. |
