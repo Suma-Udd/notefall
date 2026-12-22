@@ -1,15 +1,16 @@
-# Transkun
+# Transkun piano model
 
-NoteFall for Windows listens to piano recordings with the model from
+NoteFall for Windows listens to piano recordings with Transkun, from
 
 > Yujia Yan and Zhiyao Duan, "Scoring Intervals using Non-Hierarchical
 > Transformer for Automatic Piano Transcription", ISMIR 2024.
 > https://arxiv.org/abs/2404.09466
 
-The checkpoint is the one that comes with the authors' `transkun` 2.0.1
-package. It's converted to ONNX once, and the app downloads that file from this
-repo's `piano-model-2` release. The code that turns its output into notes
-(`rust/engine/src/listen/transkun.rs`) is a port of theirs.
+The checkpoint is the one in the authors' `transkun` 2.0.1 pip package.
+NoteFall converts it to ONNX once in CI (`scripts/models/transkun/export.py`)
+and publishes that file on this repo's `piano-model-2` release. The note
+decoding (`rust/engine/src/listen/transkun.rs`) is ported from the same package,
+which is under the MIT licence:
 
 ```
 MIT License
