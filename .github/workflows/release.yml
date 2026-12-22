@@ -135,21 +135,36 @@ jobs:
           $entry | Format-List DisplayName, DisplayVersion
           if (@($entry).Count -ne 1) { throw "NoteFall should be in the list of apps once" }
           if (-not (Get-Process NoteFall -ErrorAction SilentlyContinue)) { throw "it didn't open again by itself" }
-      - name: Take pictures of the window
+      - name: Look at the window
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          function Shot($name) {
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -Namespace Win -Name Api -MemberDefinition @"
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr w, int[] r);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr w);
+          "@
+          # A page that didn't load is all white or all dark. A real one is dark with a white button on it.
+          function Look($name) {
+            $w = (Get-Process NoteFall | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle
+            if (-not $w) { throw "${name}: there's no window" }
+            [void][Win.Api]::SetForegroundWindow($w); Start-Sleep 1
+            $r = [int[]]::new(4); [void][Win.Api]::GetWindowRect($w, $r)
+            $i = [System.Drawing.Bitmap]::new($r[2] - $r[0], $r[3] - $r[1])
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($r[0], $r[1], 0, 0, $i.Size)
             $i.Save("$pwd\$name.png")
+            $all = 0; $white = 0; $colours = @{}
+            for ($x = 0; $x -lt $i.Width; $x += 4) { for ($y = 0; $y -lt $i.Height; $y += 4) {
+              $c = $i.GetPixel($x, $y).ToArgb(); $all++; $colours[$c] = 1; if ($c -eq -1) { $white++ }
+            } }
+            $share = [math]::Round(100 * $white / $all, 2)
+            Write-Host "::notice title=$name::$($i.Width)x$($i.Height), $share% white, $($colours.Count) colours"
+            if ($share -lt 0.2 -or $share -gt 20 -or $colours.Count -lt 200) { throw "$name doesn't look right" }
           }
-          Shot "window-first"
+          Look "window-first"
           Stop-Process -Name NoteFall
           Start-Process "$env:LOCALAPPDATA\Programs\NoteFall\NoteFall.exe" -ArgumentList "$pwd\examples\prelude_in_c.mid"
           Start-Sleep 20
-          Shot "window-song"
+          Look "window-song"
           Stop-Process -Name NoteFall
       - uses: actions/upload-artifact@v4
         if: always()
