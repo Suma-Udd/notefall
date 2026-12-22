@@ -1,15 +1,12 @@
 # Builds the piano transcription model (ONNX) from the original ByteDance
 # checkpoint and publishes it as an asset on the "piano-model" release, where
 # the app and the release builds pick it up. Only needs running again if the
-# export script changes.
+# export script changes. NoteFall 0.5 to 0.7 use this one, newer versions use
+# the model from the piano-model-2 workflow.
 name: piano-model
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/models/**"
-      - ".github/workflows/piano-model.yml"
 
 permissions:
   contents: write
