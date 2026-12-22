@@ -1,15 +1,13 @@
 # Builds the piano listening model (Transkun, as ONNX) from its pip package and
 # publishes it on the "piano-model-2" release, where the app downloads it from.
-# Only needs running again if the export changes. The older "piano-model"
+# Only runs by hand: the app checks the file's sha256, and every build gives a
+# different one. If the export changes, publish under a new tag instead, or the
+# apps out there can't download it any more. The older "piano-model"
 # release stays, because NoteFall 0.5 to 0.7 still downloads from it.
 name: piano-model-2
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/models/transkun/*.py"
-      - ".github/workflows/piano-model-2.yml"
 
 permissions:
   contents: write
