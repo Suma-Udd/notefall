@@ -92,6 +92,7 @@ async function makePreview(w, h) {
     const old = back;
     setTimeout(() => old !== front && old.classList.remove('on'), 500);
     Object.assign(live, { w: p.w, h: p.h, duration: p.duration, t, ready: true, shown: id });
+    if (first) light(1);
     swatch();
   } catch (e) {
     if (id === live.id) toast(e);
@@ -128,9 +129,9 @@ async function play() {
 }
 
 /** The video's colours fall softly on the room around it. */
-function light() {
+function light(strength = 0.25) {
   const wash = $('wash'), c = wash.getContext('2d', { willReadFrequently: true });
-  c.globalAlpha = 0.25;
+  c.globalAlpha = strength;
   c.drawImage(front, 0, 0, wash.width, wash.height);
   const px = c.getImageData(0, 0, wash.width, wash.height).data;
   let sum = 0;
@@ -397,7 +398,6 @@ function build() {
     b.append(o.name);
     if (kind === 'format') b.append(Object.assign(document.createElement('em'), { textContent: o.note }));
     if (kind === 'format') all('span', b)[0].style.width = Math.round(128 * o.w / o.h) + 'px';
-    if (kind === 'look') b.title = o.note;
     return b;
   };
   all('[data-tray=look]')[0].append(...looks.map((l) => tile(l, 'look')));

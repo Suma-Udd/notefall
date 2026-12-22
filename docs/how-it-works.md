@@ -14,7 +14,22 @@ A few ideas, and the rest is drawing.
 
 A 1080 × 1920 frame takes about 17 ms to draw on one core, so a three minute song at 60 fps is a few minutes on a normal laptop.
 
+## Two apps, one idea
+
+The Windows app is written in Rust and lives in `rust/`. Mac and Linux still use the Python one in `notefall/`. Everything above is true for both, except 7: the Windows app listens with [Transkun](licenses/transkun.md) instead, also through onnxruntime.
+
 ## Where things live
+
+```
+rust/
+  engine/         everything except the window, and a command line to use it
+    src/render.rs    draws frames (glow.rs the dark looks, drawn.rs the hand made ones)
+    src/video.rs     sends the frames to ffmpeg
+    src/hands.rs     the animated hands
+    src/synth.rs     the built in piano sound
+    src/listen/      recording -> notes
+  app/            the window: ui/ is what you see, src/ is what it asks for
+```
 
 ```
 notefall/

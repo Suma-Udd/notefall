@@ -77,6 +77,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     env:
       NOTEFALL: ${{ github.workspace }}\dist\NoteFall\NoteFall.exe
     steps:
@@ -118,10 +119,10 @@ jobs:
           $app = "$env:LOCALAPPDATA\Programs\NoteFall"
           $old = "https://github.com/Suma-Udd/notefall/releases/download/v7.0.0/NoteFall-7.0.0-windows-x64-Setup.exe"
           Invoke-WebRequest $old -OutFile old-setup.exe
-          Start-Process .\old-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Process .\old-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru | ForEach-Object { $_.WaitForExit() }   # -Wait would also wait for NoteFall, which opens at the end
           if (-not (Test-Path "$app\_internal")) { throw "the old version didn't install" }
-          Start-Process "$app\NoteFall.exe"
           Start-Sleep 8
+          if (-not (Get-Process NoteFall -ErrorAction SilentlyContinue)) { throw "the old version didn't open" }
           $setup = (Get-Item dist/*-Setup.exe).FullName
           Start-Process $setup -ArgumentList "/SILENT","/SP-","/SUPPRESSMSGBOXES","/NORESTART","/CLOSEAPPLICATIONS"
           Start-Sleep 60
