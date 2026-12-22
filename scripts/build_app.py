@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Build the double-click NoteFall app for this OS with PyInstaller.
+"""Build the double-click NoteFall app for Mac or Linux with PyInstaller.
 
     pip install pyinstaller .
     python scripts/build_app.py
 
 Leaves in dist/:
-  Windows  NoteFall-<v>-windows-x64-Setup.exe (installer) + a portable zip
   macOS    NoteFall-<v>-mac-<arch>.dmg (drag to Applications)
   Linux    NoteFall-<v>-linux-x64.tar.gz
-CI runs this on every release, see .github/workflows/release.yml. The
-Windows installer needs Inno Setup 6 (iscc), which CI installs.
+CI runs this on every release, see .github/workflows/release.yml. Windows has
+its own app, see build_windows.py.
 """
 
 import os
@@ -34,8 +33,9 @@ def main():
     save_icons(icon_prefix)
 
     system = platform.system()
-    icon = icon_prefix + {"Windows": ".ico", "Darwin": ".icns"}.get(system, ".png")
-    sep = ";" if system == "Windows" else ":"
+    if system == "Windows":
+        raise SystemExit("Windows has its own app, build it with scripts/build_windows.py")
+    icon = icon_prefix + (".icns" if system == "Darwin" else ".png")
 
     cmd = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed",
@@ -43,7 +43,7 @@ def main():
         "--icon", icon,
         "--distpath", dist, "--workpath", os.path.join(build, "pyinstaller"),
         "--specpath", build,
-        "--add-data", "%s%snotefall/assets" % (os.path.join(ROOT, "notefall", "assets"), sep),
+        "--add-data", "%s:notefall/assets" % os.path.join(ROOT, "notefall", "assets"),
         "--collect-data", "imageio_ffmpeg",
         "--collect-data", "certifi",
         "--collect-binaries", "onnxruntime",
@@ -59,14 +59,9 @@ def main():
     subprocess.run(cmd, check=True)
 
     arch = platform.machine().lower().replace("amd64", "x64").replace("x86_64", "x64")
-    name = "NoteFall-%s-%s-%s" % (__version__, {"Darwin": "mac", "Windows": "windows"}.get(
-        system, "linux"), arch)
+    name = "NoteFall-%s-%s-%s" % (__version__, "mac" if system == "Darwin" else "linux", arch)
     if system == "Darwin":
         out = make_dmg(dist, name)
-    elif system == "Windows":
-        out = shutil.make_archive(os.path.join(dist, name), "zip", dist, "NoteFall")
-        print("built", out)
-        out = make_setup(dist, build, icon, __version__)
     else:
         out = os.path.join(dist, name + ".tar.gz")
         with tarfile.open(out, "w:gz") as tar:
@@ -87,27 +82,6 @@ def make_dmg(dist, name):
                     "-fs", "HFS+", "-format", "ULFO", out], check=True)
     shutil.rmtree(stage)
     return out
-
-
-def find_iscc():
-    found = shutil.which("iscc")
-    if found:
-        return found
-    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"),
-                 os.environ.get("LOCALAPPDATA") and os.path.join(os.environ["LOCALAPPDATA"], "Programs")):
-        path = base and os.path.join(base, "Inno Setup 6", "ISCC.exe")
-        if path and os.path.exists(path):
-            return path
-    raise SystemExit("Inno Setup 6 not found. Install it (choco install innosetup) and try again.")
-
-
-def make_setup(dist, build, icon, version):
-    """The Windows installer, from the PyInstaller folder."""
-    subprocess.run([find_iscc(), "/Q", "/DAppVersion=" + version,
-                    "/DSourceDir=" + os.path.join(dist, "NoteFall"), "/DOutputDir=" + dist,
-                    "/DIconFile=" + icon, os.path.join(ROOT, "scripts", "installer", "notefall.iss")],
-                   check=True)
-    return os.path.join(dist, "NoteFall-%s-windows-x64-Setup.exe" % version)
 
 
 if __name__ == "__main__":

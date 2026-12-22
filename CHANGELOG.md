@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.1.0
+
+- **A completely new app for Windows.** One window, your video in the middle and one bar with everything on it. Drop a song in and it's playing. Dark by default, with a light mode in the three dots menu.
+- **Written from scratch in Rust.** Same ten looks, same hands, same videos, without Python inside.
+- **Recordings are heard a lot better on Windows.** NoteFall now listens with Transkun, a newer piano model. On a phone recording in an echoey room it gets 93% of the notes right, before it was 76%. How long each key was held is much closer too. It's one 58 MB download, the first time you use a recording.
+- If the old 150 MB piano model is still on your computer, the three dots menu has a button that gets the new one and deletes the old one.
+- While NoteFall listens or makes your video, you see it happen in dots. When it's done, the dots turn into the real picture.
+- The look and format pictures show your own song.
+- Updating from 7.0 works like always, with **Check for updates**.
+- Mac and Linux keep the app they have for now, so nothing changes there.
+
 ## 0.7.0
 
 - **Four new hand made looks**, all with the hands playing at the bottom:

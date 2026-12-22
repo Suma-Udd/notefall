@@ -9,3 +9,7 @@ examples/*.wav
 docs/media/demo-quick.mp4
 *.part.mp4
 *-notefall.mp4
+
+# Rust build output
+rust/target/
+rust/app/gen/
