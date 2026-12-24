@@ -4,6 +4,12 @@
 
 Everything the app does also works from a terminal. Running `notefall` with nothing after it opens the app.
 
+The [one line installer](../README.md#good-to-know) for Mac and Linux sets up the `notefall` command. If you installed NoteFall another way, use the full path instead:
+
+- **Mac:** `/Applications/NoteFall.app/Contents/MacOS/NoteFall`
+- **Linux:** the `NoteFall` file in the folder you unpacked
+- **Windows:** `%LOCALAPPDATA%\Programs\NoteFall\NoteFall.exe`. It works quietly, without printing its progress. `--soundfont`, `--engine`, `--onset-threshold` and `--min-note-ms` are only for Mac and Linux.
+
 ```bash
 # a MIDI straight to a video next to it (song-notefall.mp4), with piano sound
 notefall song.mid
@@ -46,15 +52,3 @@ notefall song.mid --sustain pedal
 | `--onset-threshold`, `--min-note-ms` | recording tuning. A higher threshold means fewer made up notes, lower catches soft notes |
 
 Run `notefall --help` for the full list.
-
-## From Python
-
-```python
-from notefall import render_video, synth
-
-synth("song.mid", "song.wav")
-render_video("song.mid", "song.mp4", width=1920, height=1080, audio="song.wav",
-             theme_name="ocean", title="My Song")
-```
-
-`transcribe("recording.mp3", midi_out="notes.mid")` turns a recording into a MIDI file.
