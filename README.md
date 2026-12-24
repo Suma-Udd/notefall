@@ -11,8 +11,6 @@
   <a href="https://github.com/Suma-Udd/notefall/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/Suma-Udd/notefall?label=version&color=0a84ff&style=flat-square"></a>
   <a href="https://github.com/Suma-Udd/notefall/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Suma-Udd/notefall/total?color=30d158&style=flat-square"></a>
   <img alt="Windows, Mac and Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Mac%20%C2%B7%20Linux-8e8e93?style=flat-square">
-  <a href="https://github.com/Suma-Udd/notefall/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Suma-Udd/notefall/tests.yml?branch=main&label=tests&style=flat-square"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8e8e93?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -136,7 +134,7 @@
 <summary><b>My computer says the app might be unsafe</b></summary>
 <br>
 
-That's because the app isn't signed by a big company (signing costs money every year). It's the same app, built in the open right here by GitHub.
+That's because the app isn't signed by a big company (signing costs money every year). The files on the download page come straight from me, so only get NoteFall from there.
 
 - **Windows:** click **More info**, then **Run anyway**.
 - **Mac:** open NoteFall once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
@@ -159,7 +157,7 @@ On 0.3.0 or older, download the new version by hand once. After that it's automa
 <summary><b>Prefer a one line installer?</b></summary>
 <br>
 
-It installs NoteFall with a shortcut, needs no admin password, and you can run it again any time to update.
+It downloads the newest version, adds NoteFall to your apps, needs no admin password, and you can run it again any time to update.
 
 **Windows:** open **PowerShell**, paste this and press Enter:
 
@@ -211,22 +209,12 @@ curl -LsSf https://raw.githubusercontent.com/Suma-Udd/notefall/main/scripts/inst
     </td>
     <td width="50%" valign="top">
       ⌨️ <b><a href="docs/command-line.md">Command line</a></b><br>
-      Every option, and using NoteFall from Python.
+      Every option, for making videos from a terminal.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      ⚙️ <b><a href="docs/how-it-works.md">How it works</a></b><br>
-      How the video gets drawn, and why it's fast.
-    </td>
-    <td valign="top">
-      🛠️ <b><a href="CONTRIBUTING.md">Contributing</a></b><br>
-      Run it from source, the tests, building the apps.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      🗒️ <b><a href="CHANGELOG.md">Changelog</a></b><br>
+      🗒️ <b><a href="https://github.com/Suma-Udd/notefall/releases">Changelog</a></b><br>
       What changed in each version.
     </td>
     <td valign="top">
@@ -250,12 +238,12 @@ NoteFall stands on the shoulders of some great free projects:
 | Making the video | [FFmpeg](https://ffmpeg.org) |
 | The Windows app | [Tauri](https://tauri.app), [tiny-skia](https://github.com/linebender/tiny-skia) and [ONNX Runtime](https://onnxruntime.ai) |
 
-<sub>The full Basic Pitch and font licenses are in [`notefall/assets`](notefall/assets).</sub>
+<sub>The full licenses of the models and fonts are in [`docs/licenses`](docs/licenses). The app has all the others in its Credits.txt from the next version on.</sub>
 
 <br>
 
 <p align="center">
   <img src="docs/media/logo.png" width="48" alt=""><br>
-  NoteFall is free and open source under the <a href="LICENSE">MIT license</a>.<br>
+  NoteFall is free. <a href="LICENSE">What you can do with it</a>.<br>
   If it helped you, a ⭐ helps other people find it.
 </p>
