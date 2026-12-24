@@ -2,11 +2,11 @@
 <html lang="en" data-look="moonlit">
 <head>
 <meta charset="utf-8">
-<title>NoteFall</title>
-<meta name="claude:search" content="Website for NoteFall, a free app that turns a MIDI file or a piano recording into a falling notes video. The top is a full width piano playing Pachelbel's Canon, and ten looks of the same song fall in side by side, and picking one repaints the whole page. Has downloads for Windows, Mac and Linux, sample video shapes and common questions. Landing page, product page, Synthesia style piano videos.">
+<title>Klavuro</title>
+<meta name="claude:search" content="Website for Klavuro, a free app that turns a MIDI file or a piano recording into a falling notes video. The top is a full width piano playing Pachelbel's Canon, and ten looks of the same song fall in side by side, and picking one repaints the whole page. Has downloads for Windows, Mac and Linux, sample video shapes and common questions. Landing page, product page, Synthesia style piano videos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Free app that turns a MIDI file or a piano recording into a falling notes video, ready to post. No account, no watermark.">
-<meta property="og:title" content="NoteFall">
+<meta property="og:title" content="Klavuro">
 <meta property="og:description" content="Turn piano music into falling notes. Free, no account, no watermark.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://suma-udd.github.io/notefall/">
@@ -22,7 +22,7 @@
 <header class="hero" id="top">
   <div class="top">
   <nav>
-    <a class="brand" href="#top"><img src="img/logo.png" width="32" height="32" alt="">NoteFall</a>
+    <a class="brand" href="#top"><img src="img/logo.png" width="32" height="32" alt="">Klavuro</a>
     <a class="only-wide" href="#recordings">Recordings</a>
     <a class="only-wide" href="#app">The app</a>
     <a class="only-wide" href="#questions">Questions</a>
@@ -31,7 +31,7 @@
 
   <div class="say">
     <h1>Turn piano music into falling notes</h1>
-    <p>Give NoteFall a MIDI file or a recording of someone playing. You get a video back, ready to post.</p>
+    <p>Give Klavuro a MIDI file or a recording of someone playing. You get a video back, ready to post.</p>
     <div class="acts">
       <a class="btn main" id="get" href="https://github.com/Suma-Udd/notefall/releases/latest">Download for free</a>
       <button class="btn" id="sound" type="button" aria-pressed="false">
@@ -45,7 +45,7 @@
   </div>
 
   <div class="pin" id="pin">
-    <div class="stage" id="stage" role="img" aria-label="A video made with NoteFall: notes fall onto a piano and two drawn hands play them"></div>
+    <div class="stage" id="stage" role="img" aria-label="A video made with Klavuro: notes fall onto a piano and two drawn hands play them"></div>
     <canvas id="ten" aria-hidden="true"></canvas>
     <div class="second" id="second">
       <h2><span>One</span> <span>song,</span> <span>ten</span> <span>looks</span></h2>
@@ -61,11 +61,11 @@
       <div class="scan-pic"></div>
       <div class="scan-dots"></div>
       <div class="scan-line"></div>
-      <input id="line" type="range" min="0" max="100" value="46" aria-label="Move the line between what NoteFall heard and the finished picture">
+      <input id="line" type="range" min="0" max="100" value="46" aria-label="Move the line between what Klavuro heard and the finished picture">
     </div>
     <div class="txt">
       <h2>No MIDI file? It listens to the piano for you.</h2>
-      <p>Drop in an mp3, a voice memo or a clip of someone playing. NoteFall writes down every note it hears, works out which hand played it, and puts the real recording under the video.</p>
+      <p>Drop in an mp3, a voice memo or a clip of someone playing. Klavuro writes down every note it hears, works out which hand played it, and puts the real recording under the video.</p>
       <p>You can also save what it heard as a MIDI file, which other sites like to charge for.</p>
       <dl>
         <div><dt>Clean recording</dt><dd>98.8</dd></div>
@@ -88,7 +88,7 @@
 
   <section class="app" id="app">
     <h2>One window, three steps</h2>
-    <img class="shot" src="img/app.webp" width="2400" height="1600" loading="lazy" alt="The NoteFall app on Windows: the video in the middle, a row of looks and a Create Video button under it">
+    <img class="shot" src="img/app.webp" width="2400" height="1600" loading="lazy" alt="The Klavuro app on Windows: the video in the middle, a row of looks and a Create Video button under it">
     <ol>
       <li><b>Drop in a song.</b> It starts playing in the window right away.</li>
       <li><b>Pick a look and a shape.</b> The preview changes while it plays.</li>
@@ -98,7 +98,7 @@
   </section>
 
   <section class="get" id="download">
-    <h2>Get NoteFall</h2>
+    <h2>Get Klavuro</h2>
     <p id="ver">It's free. Everything runs on your own computer, so your songs never leave it.</p>
     <div class="os">
       <article>
@@ -108,13 +108,13 @@
       </article>
       <article>
         <h3>Mac</h3>
-        <p>Open it and drag NoteFall onto Applications. Macs from late 2020 on mostly have an Apple chip.</p>
+        <p>Open it and drag Klavuro onto Applications. Macs from late 2020 on mostly have an Apple chip.</p>
         <a class="btn" data-file="mac-arm64.dmg" href="https://github.com/Suma-Udd/notefall/releases/latest">Apple chip</a>
         <a class="btn" data-file="mac-x64.dmg" href="https://github.com/Suma-Udd/notefall/releases/latest">Intel</a>
       </article>
       <article>
         <h3>Linux</h3>
-        <p>Unpack it and open NoteFall inside the folder.</p>
+        <p>Unpack it and open Klavuro inside the folder.</p>
         <a class="btn" data-file="linux-x64.tar.gz" href="https://github.com/Suma-Udd/notefall/releases/latest">Download for Linux</a>
       </article>
     </div>
@@ -133,9 +133,9 @@
 </main>
 
 <footer>
-  <p>Made by <a href="https://github.com/Suma-Udd">Sumayer</a>. The tune on this page is Pachelbel's Canon in D, and all the videos came straight out of NoteFall.</p>
+  <p>Made by <a href="https://github.com/Suma-Udd">Sumayer</a>. The tune on this page is Pachelbel's Canon in D, and all the videos came straight out of Klavuro.</p>
   <p><a href="https://github.com/Suma-Udd/notefall/issues/new/choose">Report a bug</a><a href="https://github.com/Suma-Udd/notefall/releases">All versions</a></p>
-  <details><summary>Credits</summary><p>NoteFall listens with <a href="https://github.com/Yujia-Yan/Transkun">Transkun</a> by Yujia Yan and Zhiyao Duan (MIT) on Windows, and with ByteDance's <a href="https://github.com/bytedance/piano_transcription">piano transcription</a> (MIT) and Spotify's <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Apache 2.0) on Mac and Linux. Videos are written with <a href="https://ffmpeg.org">FFmpeg</a>. The fonts here are Inter, DM Serif Display, Kalam, Patrick Hand and Fredoka, all under the <a href="fonts/OFL.txt">Open Font License</a>.</p></details>
+  <details><summary>Credits</summary><p>Klavuro listens with <a href="https://github.com/Yujia-Yan/Transkun">Transkun</a> by Yujia Yan and Zhiyao Duan (MIT) on Windows, and with ByteDance's <a href="https://github.com/bytedance/piano_transcription">piano transcription</a> (MIT) and Spotify's <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Apache 2.0) on Mac and Linux. Videos are written with <a href="https://ffmpeg.org">FFmpeg</a>. The fonts here are Inter, DM Serif Display, Kalam, Patrick Hand and Fredoka, all under the <a href="fonts/OFL.txt">Open Font License</a>.</p></details>
 </footer>
 
 <audio id="tune" src="video/canon.mp3" loop preload="none"></audio>

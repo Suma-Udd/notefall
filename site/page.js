@@ -129,12 +129,12 @@ const phone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && na
 if (phone) {
   get.textContent = 'Send to my computer';
   get.href = '#download';
-  $('#fine').textContent = 'NoteFall is a free app for Windows, Mac and Linux.';
+  $('#fine').textContent = 'Klavuro is a free app for Windows, Mac and Linux.';
   get.addEventListener('click', async e => {
     e.preventDefault();
     const url = location.href.split('#')[0];
     try {
-      if (navigator.share) await navigator.share({ title: 'NoteFall', url });
+      if (navigator.share) await navigator.share({ title: 'Klavuro', url });
       else { await navigator.clipboard.writeText(url); $('#fine').textContent = 'Link copied. Open it on your computer.'; }
     } catch (err) {
       if (err.name !== 'AbortError') location.hash = 'download';
