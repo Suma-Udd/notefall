@@ -1,15 +1,2 @@
-__pycache__/
-*.py[cod]
-.venv/
-build/
-dist/
-*.egg-info/
-.pytest_cache/
-examples/*.wav
-docs/media/demo-quick.mp4
-*.part.mp4
-*-notefall.mp4
-
-# Rust build output
-rust/target/
-rust/app/gen/
+.DS_Store
+Thumbs.db

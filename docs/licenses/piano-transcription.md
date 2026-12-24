@@ -8,10 +8,10 @@ NoteFall listens to piano recordings with the model from
 
 The checkpoint is the one published by the authors on Zenodo
 (https://zenodo.org/record/4034264, `CRNN_note_F1=0.9677_pedal_F1=0.9186.pth`).
-NoteFall converts it to ONNX once in CI (`scripts/models/export_piano_model.py`)
+NoteFall converts it to ONNX
 and the app downloads that file from this repo's `piano-model` release.
 
-The post-processing in `notefall/piano.py` is a numpy port of
+The post-processing in NoteFall is a numpy port of
 [piano_transcription_inference](https://github.com/qiuqiangkong/piano_transcription_inference),
 which is under the MIT licence:
 

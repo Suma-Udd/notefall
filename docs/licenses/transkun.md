@@ -7,9 +7,9 @@ NoteFall for Windows listens to piano recordings with Transkun, from
 > https://arxiv.org/abs/2404.09466
 
 The checkpoint is the one in the authors' `transkun` 2.0.1 pip package.
-NoteFall converts it to ONNX once in CI (`scripts/models/transkun/export.py`)
+NoteFall converts it to ONNX
 and publishes that file on this repo's `piano-model-2` release. The note
-decoding (`rust/engine/src/listen/transkun.rs`) is ported from the same package,
+decoding is ported from the same package,
 which is under the MIT licence:
 
 ```
