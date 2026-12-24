@@ -126,7 +126,7 @@ summary::-webkit-details-marker{display:none}
 
 footer{background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;padding:44px max(20px,calc(50vw - 620px)) 56px;font-size:15px;color:var(--ink2);transition:background .6s}
 footer p:first-child{max-width:40em}
-footer p:nth-child(2){display:flex;gap:24px}
+footer p:nth-child(2){display:flex;flex-wrap:wrap;gap:8px 24px}
 footer details{grid-column:1/-1}
 footer summary{display:inline-block;padding:6px 0;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
 footer details p{max-width:62em;padding-top:8px}

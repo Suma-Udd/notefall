@@ -1,6 +1,6 @@
 name: site
 
-# Puts the site folder online at https://suma-udd.github.io/notefall/
+# Puts the site folder online at https://klavuro.online/
 on:
   push:
     branches: [main]
