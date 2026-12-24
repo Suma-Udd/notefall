@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>NoteFall</title>
-<meta name="claude:search" content="Website for NoteFall, a free app that turns a MIDI file or a piano recording into a falling notes video. The top is a full width piano playing Pachelbel's Canon, and picking one of ten looks repaints the whole page. Has downloads for Windows, Mac and Linux, sample video shapes and common questions. Landing page, product page, Synthesia style piano videos.">
+<meta name="claude:search" content="Website for NoteFall, a free app that turns a MIDI file or a piano recording into a falling notes video. The top is a full width piano playing Pachelbel's Canon, and ten looks of the same song fall in side by side, and picking one repaints the whole page. Has downloads for Windows, Mac and Linux, sample video shapes and common questions. Landing page, product page, Synthesia style piano videos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Free app that turns a MIDI file or a piano recording into a falling notes video, ready to post. No account, no watermark.">
 <meta property="og:title" content="NoteFall">
@@ -20,6 +20,7 @@
 <body>
 
 <header class="hero" id="top">
+  <div class="top">
   <nav>
     <a class="brand" href="#top"><img src="img/logo.png" width="32" height="32" alt="">NoteFall</a>
     <a class="only-wide" href="#recordings">Recordings</a>
@@ -41,18 +42,20 @@
     <p class="fine" id="fine">Windows, Mac and Linux. No account, no watermark.</p>
   </div>
 
-  <div class="stage" id="stage" role="img" aria-label="A video made with NoteFall: notes fall onto a piano and two drawn hands play them"></div>
+  </div>
+
+  <div class="pin" id="pin">
+    <div class="stage" id="stage" role="img" aria-label="A video made with NoteFall: notes fall onto a piano and two drawn hands play them"></div>
+    <canvas id="ten" aria-hidden="true"></canvas>
+    <div class="second" id="second">
+      <h2><span>One</span> <span>song,</span> <span>ten</span> <span>looks</span></h2>
+      <p>Slide over them and pick one. This page turns into it.</p>
+    </div>
+    <fieldset class="unseen" id="picks"><legend>Look of this page</legend></fieldset>
+  </div>
 </header>
 
 <main>
-  <section class="looks" aria-labelledby="looks-h">
-    <div class="looks-top">
-      <h2 id="looks-h">Ten looks. Try them on this page.</h2>
-      <p id="look-now" aria-live="polite">Moonlit</p>
-    </div>
-    <div class="tray" id="tray"></div>
-  </section>
-
   <section class="rec" id="recordings">
     <div class="scan" id="scan">
       <div class="scan-pic"></div>
@@ -136,6 +139,7 @@
 </footer>
 
 <audio id="tune" src="video/canon.mp3" loop preload="none"></audio>
+<script src="looks.js"></script>
 <script src="page.js"></script>
 </body>
 </html>

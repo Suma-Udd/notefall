@@ -1,10 +1,8 @@
 {
 const $ = s => document.querySelector(s), root = document.documentElement;
-const LOOKS = [['moonlit', 'Moonlit'], ['default', 'Midnight'], ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['neon', 'Neon'], ['gold', 'Gold'],
-  ['paper', 'Paper'], ['watercolour', 'Watercolour'], ['washi', 'Journal'], ['riso', 'Riso print']];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tall = matchMedia('(max-width: 640px)');
-const tune = $('#tune'), stage = $('#stage'), sound = $('#sound'), tray = $('#tray');
+const tune = $('#tune'), stage = $('#stage'), sound = $('#sound');
 let look = 'moonlit', main = null;
 
 /* ---- the top video ---- */
@@ -26,7 +24,7 @@ function show() {
   v.poster = `img/first-${look}-${tall.matches ? 'tall' : 'wide'}.jpg`;
   main = v;
   stage.append(v);
-  const now = () => tune.paused ? (old ? old.currentTime : 0) : tune.currentTime;
+  const now = () => !tune.paused ? tune.currentTime : ten.now() ?? (old ? old.currentTime : 0);
   v.addEventListener('loadedmetadata', () => { if (now()) v.currentTime = now(); start(v); }, { once: true });
   const ready = () => {
     if (main !== v) return v.remove();
@@ -37,19 +35,22 @@ function show() {
 }
 tall.addEventListener('change', show);
 
-/* ---- looks ---- */
-tray.innerHTML = LOOKS.map(([id, name]) =>
-  `<button type="button" id="look-${id}" data-id="${id}" aria-pressed="${id === look}" aria-label="${name}"><img src="img/look-${id}.webp" width="176" height="272" alt=""></button>`).join('');
-tray.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b || b.dataset.id === look) return;
-  look = b.dataset.id;
-  root.dataset.look = look;
-  for (const x of tray.children) x.setAttribute('aria-pressed', x === b);
-  $('#look-now').textContent = LOOKS.find(l => l[0] === look)[1];
-  $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-  show();
-  if (scanVideo) loadScan();
+/* ---- looks: looks.js draws the ten of them and says which one was picked ---- */
+const ten = tenLooks({
+  look, calm, tall,
+  time: hidden => !tune.paused ? tune.currentTime : hidden || !main ? null : main.currentTime,
+  covered(yes, t) {
+    if (yes) return main.pause();
+    if (main.readyState) main.currentTime = t;
+    start(main);
+  },
+  pick(id) {
+    look = id;
+    root.dataset.look = look;
+    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+    show();
+    if (scanVideo) loadScan();
+  },
 });
 
 /* ---- sound: one piano track, the picture follows it ---- */
@@ -67,17 +68,10 @@ sound.addEventListener('click', async () => {
     label(true);
   } catch { label(false); }
 });
-setInterval(() => {
-  if (tune.paused || !main || main.readyState < 3) return;
-  const len = main.duration;
-  let off = tune.currentTime - main.currentTime;
-  off -= Math.round(off / len) * len;
-  if (Math.abs(off) > .3) { main.currentTime = tune.currentTime % len; main.playbackRate = 1; }
-  else main.playbackRate = Math.abs(off) > .04 ? 1 + Math.sign(off) * .06 : 1;
-}, 400);
+setInterval(() => { if (!tune.paused && main && !main.paused) follow(main, tune.currentTime); }, 400);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (!tune.paused) { tune.pause(); label(false); } }
-  else if (main) start(main);
+  else if (main && ten.now() === null) start(main);
 });
 
 /* ---- dots and picture ---- */
@@ -120,13 +114,14 @@ new IntersectionObserver(([e]) => {
   else scanVideo.pause();
 }, { rootMargin: '200px' }).observe(scan);
 
-/* no point drawing the top video while it's out of sight, unless you hear it */
+/* no point playing the top video while it's out of sight, unless you hear it */
 new IntersectionObserver(([e]) => {
   if (!main) return;
-  if (e.isIntersecting) start(main); else if (tune.paused) main.pause();
+  if (e.isIntersecting) { if (ten.now() === null) start(main); } else if (tune.paused) main.pause();
 }).observe(stage);
 
 show();
+ten.start();
 
 /* ---- the right download ---- */
 const get = $('#get'), ua = navigator.userAgent;

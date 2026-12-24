@@ -39,8 +39,21 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.08}
 .btn svg{width:20px;height:20px;margin-left:-4px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .btn .on,[aria-pressed=true] .off{display:none}[aria-pressed=true] .on{display:inline}
 
-/* top: the notes fall out of the headline onto the piano */
-.hero{position:relative;background:var(--bg);overflow:hidden;transition:background .6s}
+/* top: the notes fall out of the headline onto the piano. The piano stays put while you
+   scroll, then the ten looks land on top of it (drawn by looks.js) */
+.hero{position:relative;height:calc(max(100svh,620px) + 125vh);background:var(--bg);transition:background .6s}
+.pin{position:sticky;top:0;height:max(100svh,620px);overflow:hidden}
+#ten{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#ten.on{opacity:1}#ten.live{pointer-events:auto}
+.top{position:absolute;inset:0 0 auto;z-index:2}
+.second{position:absolute;inset:0 0 auto;display:flex;align-items:end;justify-content:space-between;gap:14px 40px;padding:clamp(28px,6vh,64px) max(20px,calc(50vw - 620px)) 0;pointer-events:none}
+.second h2{font-size:clamp(36px,5.4vw,72px);line-height:1.02}
+.second h2 span{display:inline-block;transform:translateY(-60vh);opacity:0;transition:transform .35s cubic-bezier(.5,0,.9,.4),opacity .25s}
+.second h2{transition:color .25s}.second p{max-width:17em;color:var(--ink2);opacity:0;transition:opacity .3s,color .25s}
+.second.in h2 span{transform:none;opacity:1;transition:transform .75s cubic-bezier(.3,1.25,.5,1),opacity .2s}
+.second.in h2 span:nth-child(2){transition-delay:.09s}.second.in h2 span:nth-child(3){transition-delay:.2s}.second.in h2 span:nth-child(4){transition-delay:.27s}
+.second.in p{opacity:1;transition:opacity .5s .55s,color .25s}
+.unseen{position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav,.say{position:relative;z-index:2}
 nav{display:flex;align-items:center;gap:clamp(18px,2.6vw,34px);padding:14px max(20px,calc(50vw - 620px));font-size:15px;font-weight:500}
 nav a{text-decoration:none;padding:10px 0}
@@ -51,25 +64,11 @@ nav img{border-radius:8px}
 h1{font-size:clamp(40px,6vw,84px);line-height:1.02;max-width:14em}
 .say>p:not(.fine){max-width:34em;margin-top:16px;font-size:clamp(17px,1.4vw,19px);color:var(--ink2)}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:24px 0 14px}
-.stage{position:relative;width:100%;aspect-ratio:2;max-height:max(380px,calc(100svh - 300px));margin-top:-11vw;-webkit-mask:linear-gradient(transparent 14%,#000 46%);mask:linear-gradient(transparent 14%,#000 46%)}
+.stage{position:absolute;inset:auto 0 0;width:100%;aspect-ratio:2;max-height:max(380px,calc(100% - 300px));-webkit-mask:linear-gradient(transparent 14%,#000 46%);mask:linear-gradient(transparent 14%,#000 46%)}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;opacity:0;transition:opacity .6s}
 .stage video.on{opacity:1}
 
 section{padding:clamp(72px,9vw,136px) max(20px,calc(50vw - 620px))}
-
-/* looks */
-.looks{padding-block:clamp(30px,3.4vw,48px) clamp(48px,5.5vw,84px)}
-.looks-top{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:22px}
-.looks h2{font-size:clamp(25px,2.6vw,34px)}
-#look-now{font-weight:500;color:var(--ink2);white-space:nowrap}
-.tray{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(8px,1vw,14px)}
-.tray button{position:relative;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .35s var(--ease)}
-.tray img{width:100%;border-radius:14px}
-.tray button::after{content:"";position:absolute;inset:-4px;border-radius:18px;border:2px solid var(--ink);opacity:0;transform:scale(.95);transition:opacity .25s,transform .35s var(--ease)}
-.tray [aria-pressed=true]::after{opacity:1;transform:none}
-@media(hover:hover){.tray button:hover{transform:translateY(-5px)}}
-.tray button:active{transform:scale(.96)}
-.tray :focus-visible{outline-offset:6px;border-radius:14px}
 
 /* recordings */
 .rec{background:var(--bg);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,7vw,110px);align-items:center;transition:background .6s}
@@ -143,18 +142,19 @@ footer details p{max-width:62em;padding-top:8px}
   .os article+article{border-left:0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
   .os p{min-height:0}
   .ask{grid-template-columns:minmax(0,1fr)}
-  .tray{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 }
 @media(max-width:640px){
   .only-wide{display:none}
+  .second{display:block;padding-top:26px}.second p{margin-top:8px;max-width:none}
   .say{padding-top:4px}
   .acts{margin:18px 0 10px}
-  .stage{aspect-ratio:2/3;max-height:none;margin-top:-50vw;-webkit-mask:linear-gradient(transparent 30%,#000 58%);mask:linear-gradient(transparent 30%,#000 58%)}
-  .looks-top{flex-direction:column;gap:4px}
-  .tray{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -20px;padding:6px 20px 12px;scrollbar-width:none}
-  .tray button{flex:0 0 86px;scroll-snap-align:center}
+  .stage{aspect-ratio:2/3;max-height:calc(100% - 90px);-webkit-mask:linear-gradient(transparent calc(100% - max(100svh,620px) + 440px),#000 calc(100% - max(100svh,620px) + 530px));mask:linear-gradient(transparent calc(100% - max(100svh,620px) + 440px),#000 calc(100% - max(100svh,620px) + 530px))}
   ol{grid-template-columns:minmax(0,1fr)}
   .shot{width:calc(100% + 24px);max-width:none;margin-inline:-12px;border-radius:10px}
   footer{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:641px) and (max-height:760px){
+  nav{padding-block:4px}.say{padding-top:2px}h1{font-size:min(5vw,56px)}
+  .say>p:not(.fine){margin-top:10px;max-width:none;font-size:16px}.acts{margin:14px 0 8px}.btn{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
