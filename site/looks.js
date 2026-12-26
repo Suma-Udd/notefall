@@ -12,7 +12,14 @@ function follow(v, t) {
   else v.playbackRate = Math.abs(off) > .04 ? 1 + Math.sign(off) * .06 : 1;
 }
 
-function tenLooks({ made, look, calm, tall, time, pick, covered }) {
+/* the shared video holds only the slice of each look that its strip can ever show:
+   size of the whole picture, size of a slice, how far down it starts, and where each one starts */
+const CUT = {
+  wide: { pw: 1664, ph: 832, w: 816, h: 716, y: 116, x: [0, 62, 182, 282, 376, 470, 566, 664, 784, 848] },
+  tall: { pw: 648, ph: 972, w: 350, h: 972, y: 0, x: [0, 22, 66, 100, 132, 164, 198, 232, 274, 298] },
+};
+
+function tenLooks({ made, look, calm, tall, file, make, time, pick, covered }) {
   const ALL = [
     ['default', 'Midnight', '#070911', '#48dea0', '600 1px "NF Display"'], ['paper', 'Paper', '#f0ebe0', '#342a26', '700 1px "NF Kalam"'],
     ['sunset', 'Sunset', '#140711', '#ff8c50', '600 1px "NF Display"'], ['watercolour', 'Watercolour', '#f6f1e8', '#3e383e', 'italic 400 1px "NF Serif"'],
@@ -30,8 +37,11 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
     wide: spring(1, 130, 17), fall: spring(-1.15, 120, 15), lift: spring(0, 160, 16), at: 0, rect: null,
   }));
   const grow = spring(0, 90, 19), cover = spring(0, 40, 13); // cover hides the piano behind the ten
-  let W = 0, H = 0, dpr = 1, down = false, landed = 0, hover = null, chosen = null, current = look, phase = 'rest', since = 0;
-  let film = null, still = null, loop = 0, last = 0, stopAt = 0, shape = '', hidden = false;
+  let W = 0, H = 0, stageH = 0, dpr = 1, down = false, landed = 0, hover = null, chosen = null, current = look, phase = 'rest', since = 0;
+  let film = null, loop = 0, last = 0, stopAt = 0, shape = '', hidden = false, near = null, nearAt = 0;
+  let sharp = null; // the look under your finger, in full quality: { n, v, pic, pane, a, given }
+  const sheet = document.createElement('canvas'), sheetCtx = sheet.getContext('2d', { alpha: false });
+  let filled = false;
 
   picks.insertAdjacentHTML('beforeend', ALL.map(([id, name]) =>
     `<label><input type="radio" name="look" id="look-${id}" value="${id}"${id === look ? ' checked' : ''}>${name}</label>`).join(''));
@@ -41,19 +51,49 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
     if (shape === s) return;
     shape = s;
     if (film) film.pause();
-    still = new Image();
+    letGo();
+    film = null; filled = false;
+    const cut = CUT[s], still = new Image();
+    sheet.width = cut.w * 5; sheet.height = cut.h * 2;
+    still.onload = () => { if (shape === s && !filled) { sheetCtx.drawImage(still, 0, 0); filled = true; } };
     still.src = `img/${made}/all-${s}.jpg`;
-    if (!calm) {
-      film = document.createElement('video');
-      film.muted = film.playsInline = film.loop = true;
-      film.setAttribute('muted', ''); film.setAttribute('playsinline', '');
-      film.preload = 'auto';
-      film.src = `video/${made}/all-${s}.mp4`;
-    }
+    if (!calm) film = make(`video/${made}/all-${s}.mp4`);
     for (const n of notes) document.fonts.load(n.font(20)).catch(() => {});
   }
+  /* true once for every new frame of a video (currentTime alone moves on every screen refresh) */
+  const seen = new WeakMap();
+  function fresh(v) {
+    if (!v.requestVideoFrameCallback) { const was = seen.get(v); seen.set(v, v.currentTime); return was !== v.currentTime; }
+    if (!seen.has(v)) { const mark = () => { seen.set(v, true); v.requestVideoFrameCallback(mark); }; mark(); }
+    const is = seen.get(v); seen.set(v, false); return is;
+  }
+  /* one copy per new frame, all ten strips are cut out of that copy */
+  function copy() {
+    if (!film || film.readyState < 2 || film.seeking || !fresh(film)) return;
+    sheetCtx.drawImage(film, 0, 0); filled = true;
+  }
+  function letGo() {
+    if (sharp && sharp.v && !sharp.given) { sharp.v.pause(); sharp.v.removeAttribute('src'); sharp.v.load(); }
+    sharp = null;
+  }
+  function sharpen(n) {
+    if (sharp && sharp.n === n) return;
+    letGo();
+    const pic = new Image(), s = sharp = { n, pic, v: null, pane: null, a: 0, given: false };
+    pic.src = `img/${made}/first-${n.id}-${shape}.jpg`;
+    if (calm) return;
+    const v = s.v = make(file(n.id, shape));
+    v.addEventListener('loadedmetadata', () => { if (film) v.currentTime = film.currentTime; v.play().catch(() => {}); }, { once: true });
+  }
+  /* the last good frame stays, so a slow moment never leaves a hole */
+  function copySharp() {
+    const s = sharp, v = s && s.v;
+    if (!v || v.readyState < 2 || v.seeking || !fresh(v)) return;
+    if (!s.pane) { s.pane = document.createElement('canvas'); s.pane.width = v.videoWidth; s.pane.height = v.videoHeight; s.pen = s.pane.getContext('2d', { alpha: false }); }
+    s.pen.drawImage(v, 0, 0);
+  }
   function size() {
-    W = pin.clientWidth; H = pin.clientHeight;
+    W = pin.clientWidth; H = pin.clientHeight; stageH = $('#stage').clientHeight;
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
@@ -78,21 +118,27 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
   function paint(n, x, y, w, h, r, open) {
     if (w < .5) return;
     const g = ctx, narrow = shape === 'tall';
-    const aspect = narrow ? 2 / 3 : 2, stageH = $('#stage').clientHeight;
+    const aspect = narrow ? 2 / 3 : 2, mine = sharp && sharp.n === n ? sharp : null;
     const iw = Math.max(W, stageH * aspect), ih = iw / aspect, ix = (W - iw) / 2, drop = n.fall.x * H * (1 - open);
     const iy = H - ih + drop;
     g.save();
     g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
     g.fillStyle = n.bg; g.fillRect(x, y, w, h);
-    const src = film && film.readyState >= 2 ? film : still.complete && still.naturalWidth ? still : null;
-    if (src) {
-      const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight;
-      const cols = narrow ? 5 : 2, cw = sw / cols, ch = sh / (N / cols);
-      const x0 = Math.max(x, ix), x1 = Math.min(x + w, ix + iw), pad = .5;
-      const u0 = Math.max((x0 - ix) / iw * cw, pad), u1 = Math.min((x1 - ix) / iw * cw, cw - pad);
-      if (u1 > u0) g.drawImage(src, (n.i % cols) * cw + u0, Math.floor(n.i / cols) * ch + pad, u1 - u0, ch - 2 * pad, x0, iy, x1 - x0, ih);
+    if (filled) {
+      const cut = CUT[shape], x0 = Math.max(x, ix), x1 = Math.min(x + w, ix + iw);
+      const whole = (src, sw, sh) => g.drawImage(src, (x0 - ix) / iw * sw, 0, (x1 - x0) / iw * sw, sh, x0, iy, x1 - x0, ih);
+      const full = mine && mine.pane, instead = open > 0 && mine && mine.pic.complete && mine.pic.naturalWidth;
+      if (!full || mine.a < 1) {
+        if (instead) whole(mine.pic, mine.pic.naturalWidth, mine.pic.naturalHeight);
+        /* a strip pushed past its slice (while its neighbour grows) takes the slice along */
+        let from = (x0 - ix) / iw * cut.pw - cut.x[n.i], wide = (x1 - x0) / iw * cut.pw, dx = x0, dw = x1 - x0;
+        if (open > 0) { const l = Math.max(from, 1), q = Math.min(from + wide, cut.w - 1), k = iw / cut.pw; dx += (l - from) * k; dw = (q - l) * k; from = l; wide = q - l; }
+        else { wide = Math.min(wide, cut.w - 2); from = Math.max(1, Math.min(cut.w - 1 - wide, from)); }
+        if (wide > 0 && !instead) g.drawImage(sheet, (n.i % 5) * cut.w + from, (n.i / 5 | 0) * cut.h + 1, wide, cut.h - 2, dx, iy + (cut.y + 1) / cut.ph * ih, dw, (cut.h - 2) / cut.ph * ih);
+      }
+      if (full) { const was = g.globalAlpha; g.globalAlpha = mine.a; whole(mine.pane, mine.pane.width, mine.pane.height); g.globalAlpha = was; }
       /* the picture melts into the paper at the top, the same way as the video under it */
-      const top = H - stageH + drop, a = mix(0, narrow ? (stageH - H + 440) / stageH : Math.min(.14, (stageH - W * .22 - 60) / stageH), open), b = mix(.3, narrow ? (stageH - H + 530) / stageH : Math.min(.46, (stageH - W * .22) / stageH), open);
+      const cutTop = Math.max(0, (stageH - ih * (1 - .145)) / stageH), top = H - stageH + drop, a = mix(narrow ? 0 : cutTop, narrow ? (stageH - H + 440) / stageH : Math.min(.14, (stageH - W * .22 - 60) / stageH), open), b = mix(narrow ? .3 : Math.max(.3, cutTop + .16), narrow ? (stageH - H + 530) / stageH : Math.min(.46, (stageH - W * .22) / stageH), open);
       const fade = g.createLinearGradient(0, top + a * stageH, 0, top + b * stageH);
       fade.addColorStop(0, n.bg); fade.addColorStop(1, clear(n.bg));
       g.fillStyle = fade; g.fillRect(x, y, w, h);
@@ -134,7 +180,7 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
     last = now;
 
     /* land when the headline has gone, lift off again on the way back up */
-    const should = -hero.getBoundingClientRect().top > headline.offsetHeight - 40;
+    const box = hero.getBoundingClientRect(), should = -box.top > headline.offsetHeight - 40;
     if (should !== down) {
       down = should; landed = t;
       second.classList.toggle('in', down);
@@ -144,7 +190,7 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
 
     /* the lens: under your finger, or wandering slowly by itself */
     const small = W < 641;
-    const touched = hover !== null && phase === 'rest';
+    const touched = hover !== null && phase !== 'grow';
     const a = touched ? (small ? 6.5 : 4.4) : calm ? 0 : 1.5;
     const m = small ? 8 : 20, gap = small ? 4 : 8;
     const c = touched ? lens(Math.max(0, Math.min(1, (hover - m) / (W - 2 * m))), a) : N / 2 + 4.3 * Math.sin((t - landed) * .55 - 1.2);
@@ -153,7 +199,7 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
       const me = n === chosen;
       n.wide.to = phase === 'grow' ? (me ? 14 : .25) : want(n.i, c, a);
       n.fall.to = t > n.at ? (down ? 0 : -1.15) : n.fall.to;
-      const big = touched && Math.floor(c) === n.i;
+      const big = phase === 'wait' ? me : touched && Math.floor(c) === n.i;
       if (big) on = n;
       n.lift.to = big ? 1 : n.id === current ? .45 : 0;
       n.fall.k = down ? 120 : 200; n.fall.c = down ? 15 : 28;
@@ -168,25 +214,39 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
       step(grow, dt / 4); step(cover, dt / 4);
     }
 
+    /* stay on a look for a moment and it turns sharp */
+    if (on !== near) { near = on; nearAt = t; }
+    if (near && !chosen && t - nearAt > .14 && down) sharpen(near);
+    if (sharp && !near && !chosen && t - nearAt > .6) letGo();
+    if (sharp && sharp.pane) sharp.a = Math.min(1, sharp.a + dt / .18);
+    if (phase === 'wait' && ((calm ? sharp.pic.complete : sharp.a === 1) || t - since > 1.2)) { phase = 'grow'; since = 0; }
+
     /* the page changes while the picked look grows over it, then the look lets go */
-    if (phase === 'grow' && grow.x > .3 && chosen.id !== current) { current = chosen.id; pick(current); }
+    if (phase === 'grow' && grow.x > .3 && chosen.id !== current) { current = chosen.id; const v = sharp && sharp.v; if (v) sharp.given = true; pick(current, v); }
     if (phase === 'grow' && grow.x > .985 && !since) since = t;
     if (phase === 'grow' && since && t - since > (calm ? .1 : .95)) { phase = 'rest'; since = 0; hover = null; }
-    if (phase === 'rest' && chosen && grow.x < .01) chosen = null;
+    if (phase === 'rest' && chosen && grow.x < .01) { chosen = null; letGo(); nearAt = t; }
 
     const showing = down || notes.some(n => n.fall.x > -1.1);
     canvas.classList.toggle('on', showing);
     canvas.classList.toggle('live', down && t - landed > .5);
-    if (!showing) return;
-
     if (film) {
-      if (film.paused && film.readyState >= 2) film.play().catch(() => {});
+      /* already running when the first look lands, resting while you're at the very top */
+      const run = showing || -box.top > 30;
+      if (run && film.paused && film.readyState >= 2) film.play().catch(() => {});
+      if (!run && !film.paused) film.pause();
       /* while the ten hide the big piano it can rest, and this film keeps the time */
-      const over = down && cover.x > .995 && !chosen && film.readyState >= 3;
+      const over = down && cover.x > .995 && (!chosen || chosen.id !== current) && film.readyState >= 3;
       if (over !== hidden) { hidden = over; covered(over, film.currentTime); }
-      const clock = time(hidden);
-      if (clock !== null && now - stopAt > 400) { stopAt = now; follow(film, clock); }
+      if (run && now - stopAt > 400) {
+        stopAt = now;
+        const clock = time(hidden);
+        if (clock !== null) follow(film, clock);
+        if (sharp && sharp.v && !sharp.given) follow(sharp.v, film.currentTime);
+      }
     }
+    if (!showing) return;
+    copy(); copySharp();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -215,7 +275,8 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
 
   function choose(n) {
     if (!n || phase !== 'rest' || !down) return;
-    chosen = n; phase = 'grow'; since = 0;
+    chosen = n; phase = 'wait'; since = performance.now() / 1000;
+    sharpen(n);
     $('#look-' + n.id).checked = true;
   }
   const under = e => {
@@ -240,15 +301,14 @@ function tenLooks({ made, look, calm, tall, time, pick, covered }) {
     if (seen) loop = requestAnimationFrame(n => { last = n; frame(n); }); else if (film) film.pause();
   };
   return {
-    now: () => hidden ? film.currentTime : null,
+    now: () => film && !film.paused ? film.currentTime : null,
+    hides: () => hidden,
+    load,
     start() {
       size();
       new ResizeObserver(size).observe(pin);
-      /* ten videos in one is a big file, so the page itself goes first */
-      still = new Image();
-      const soon = () => { removeEventListener('scroll', soon); load(); };
-      addEventListener('scroll', soon, { passive: true });
-      addEventListener('load', () => setTimeout(soon, 2500));
+      /* ten videos in one is a big file, so the top video goes first (page.js calls load) */
+      addEventListener('scroll', load, { passive: true, once: true });
       new IntersectionObserver(([e]) => run(e.isIntersecting)).observe(pin);
     },
   };

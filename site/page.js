@@ -1,6 +1,6 @@
 {
 const $ = s => document.querySelector(s), root = document.documentElement;
-const MADE = 'v4'; // folder of the current renders, a new name so nobody sees old ones from their cache
+const MADE = 'v5'; // folder of the current renders, a new name so nobody sees old ones from their cache
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tall = matchMedia('(max-width: 640px)');
 const tune = $('#tune'), stage = $('#stage'), sound = $('#sound');
@@ -15,41 +15,42 @@ const make = src => {
   v.src = src;
   return v;
 };
-const file = shape => `video/${MADE}/${look}-${shape}.mp4`;
+const file = (id, shape) => `video/${MADE}/${id}-${shape}.mp4`;
 const moving = () => !calm || !tune.paused;
 const start = v => { if (moving()) v.play().catch(() => {}); };
 
 /* the new look fades in at the same beat, then the old one goes */
-function show() {
-  const old = main, v = make(file(tall.matches ? 'tall' : 'wide'));
-  v.poster = `img/${MADE}/first-${look}-${tall.matches ? 'tall' : 'wide'}.jpg`;
+function show(given) {
+  const old = main, shape = tall.matches ? 'tall' : 'wide', v = given || make(file(look, shape));
+  if (!given) v.poster = `img/${MADE}/first-${look}-${shape}.jpg`;
   main = v;
   stage.append(v);
   const now = () => !tune.paused ? tune.currentTime : ten.now() ?? (old ? old.currentTime : 0);
-  v.addEventListener('loadedmetadata', () => { if (now()) v.currentTime = now(); start(v); }, { once: true });
+  if (given) start(v);
+  else v.addEventListener('loadedmetadata', () => { if (now()) v.currentTime = now(); start(v); }, { once: true });
   const ready = () => {
     if (main !== v) return v.remove();
     v.classList.add('on');
     for (const o of [...stage.children]) if (o !== v) setTimeout(() => o.remove(), 700);
   };
-  if (old) v.addEventListener('canplay', ready, { once: true }); else ready();
+  if (old && v.readyState < 3) v.addEventListener('canplay', ready, { once: true }); else ready();
 }
-tall.addEventListener('change', show);
+tall.addEventListener('change', () => show());
 
 /* ---- looks: looks.js draws the ten of them and says which one was picked ---- */
 const ten = tenLooks({
-  made: MADE, look, calm, tall,
-  time: hidden => !tune.paused ? tune.currentTime : hidden || !main ? null : main.currentTime,
+  made: MADE, look, calm, tall, file, make,
+  time: hidden => !tune.paused ? tune.currentTime : hidden || !main || main.readyState < 3 || main.paused ? null : main.currentTime,
   covered(yes, t) {
     if (yes) return main.pause();
-    if (main.readyState) main.currentTime = t;
+    if (main.readyState && Math.abs(main.currentTime - t) > .06) main.currentTime = t;
     start(main);
   },
-  pick(id) {
+  pick(id, video) {
     look = id;
     root.dataset.look = look;
     $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-    show();
+    show(video);
     if (scanVideo) loadScan();
   },
 });
@@ -72,14 +73,14 @@ sound.addEventListener('click', async () => {
 setInterval(() => { if (!tune.paused && main && !main.paused) follow(main, tune.currentTime); }, 400);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (!tune.paused) { tune.pause(); label(false); } }
-  else if (main && ten.now() === null) start(main);
+  else if (main && !ten.hides()) start(main);
 });
 
 /* ---- dots and picture ---- */
 const scan = $('#scan'), line = $('#line');
 let scanVideo = null, seen = false, touched = calm;
 function loadScan() {
-  const v = make(file('tall'));
+  const v = make(file(look, 'tall'));
   v.poster = `img/${MADE}/first-${look}-tall.jpg`;
   $('.scan-pic').replaceChildren(v);
   scanVideo = v;
@@ -118,11 +119,14 @@ new IntersectionObserver(([e]) => {
 /* no point playing the top video while it's out of sight, unless you hear it */
 new IntersectionObserver(([e]) => {
   if (!main) return;
-  if (e.isIntersecting) { if (ten.now() === null) start(main); } else if (tune.paused) main.pause();
+  if (e.isIntersecting) { if (!ten.hides()) start(main); } else if (tune.paused) main.pause();
 }).observe(stage);
 
 show();
 ten.start();
+/* the ten looks load once the top video has enough to keep going */
+if (calm) addEventListener('load', ten.load, { once: true });
+else main.addEventListener('canplaythrough', ten.load, { once: true });
 
 /* ---- the right download ---- */
 const get = $('#get'), ua = navigator.userAgent;
