@@ -20,7 +20,7 @@ No MIDI at all? Use a recording.
 
 ## Using a recording instead
 
-Pick an audio or video file (mp3, wav, m4a, mp4, mov and more) and NoteFall figures out the notes by itself, right on your computer, and keeps the real sound under the video.
+Pick an audio or video file (mp3, wav, m4a, mp4, mov and more) and Klavuro figures out the notes by itself, right on your computer, and keeps the real sound under the video.
 
 It listens with a model made only for piano, which also hears the sustain pedal and how hard each key was hit. The app downloads it once, the first time you use a recording, so you need internet for that.
 
@@ -29,7 +29,7 @@ It listens with a model made only for piano, which also hears the sustain pedal 
 
 Be realistic about this part though. **A MIDI file is exact, a recording is a very good guess.** Phone recordings, TikTok or YouTube rips, a lot of room echo, singing or other instruments in the background all make it miss some quiet notes and invent a few that weren't there. For the best result, record just the piano in a quiet room, or use MIDI if your piano can make one.
 
-On the command line, `--keep-midi notes.mid` saves what NoteFall heard, so you can fix wrong notes in any MIDI editor and render that instead.
+On the command line, `--keep-midi notes.mid` saves what Klavuro heard, so you can fix wrong notes in any MIDI editor and render that instead.
 
 ## The sustain pedal
 
@@ -41,7 +41,7 @@ When you hold the sustain pedal, a note keeps ringing after you let go of the ke
 
 With a recording, the piano model hears the pedal too, so this works there as well.
 
-One honest limit: with the pedal down nobody can hear the exact moment a finger left the key, because the note keeps ringing. So the lengths of pedalled notes are a good guess. Before listening NoteFall also corrects a piano that's out of tune. When it's done, **Save as MIDI** keeps what it heard as a MIDI file.
+One honest limit: with the pedal down nobody can hear the exact moment a finger left the key, because the note keeps ringing. So the lengths of pedalled notes are a good guess. Before listening Klavuro also corrects a piano that's out of tune. When it's done, **Save as MIDI** keeps what it heard as a MIDI file.
 
 ## The settings in the app
 
@@ -60,10 +60,10 @@ One honest limit: with the pedal down nobody can hear the exact moment a finger 
 
 **How long does it take?** About as long as the song on a normal laptop at 60 fps, often less. It uses all your CPU cores. Turning off smooth motion halves the time.
 
-**Why are the hands the colours they are?** If the MIDI has two tracks (most piano MIDIs do), or tracks named something like "Left hand" and "Right hand", NoteFall uses those. Otherwise it splits by pitch. You can force the split point with `--split C4`.
+**Why are the hands the colours they are?** If the MIDI has two tracks (most piano MIDIs do), or tracks named something like "Left hand" and "Right hand", Klavuro uses those. Otherwise it splits by pitch. You can force the split point with `--split C4`.
 
 **The keyboard doesn't show all 88 keys.** On purpose. It shows only the range your song uses, so the keys are big enough to see on a phone.
 
-**Do I need to install ffmpeg?** No, NoteFall brings its own. If you already have one installed it uses yours.
+**Do I need to install ffmpeg?** No, Klavuro brings its own. If you already have one installed it uses yours.
 
 **Something broke.** Please [open an issue](https://github.com/Suma-Udd/notefall/issues) with the message you got. If it's about a MIDI file, attaching the file helps a lot.

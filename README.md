@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/media/banner.png" width="840" alt="NoteFall: piano music in, falling notes out">
+  <img src="docs/media/banner.png" width="840" alt="Klavuro: piano recording in, notes out">
 </p>
 
 <p align="center">
-  <b>Turn piano music into a falling notes video.</b><br>
-  Give it a MIDI file or just a recording of someone playing. Get a video back, ready to post.
+  <b>Drop in any piano recording. Get the notes, and a video of them.</b><br>
+  An mp3, a phone recording or a clip works. So does a MIDI file, if you have one.
 </p>
 
 <p align="center">
@@ -21,6 +21,10 @@
 
 <p align="center">
   <sub>Free, no account, no watermark. Everything runs on your own computer.</sub>
+</p>
+
+<p align="center">
+  Klavuro was called <b>NoteFall</b> until version 7.1. It's the same app, and the one you have updates like always.
 </p>
 
 <br>
@@ -40,7 +44,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>Bach's Prelude in C, straight out of NoteFall. Nothing edited by hand.</sub></p>
+<p align="center"><sub>Bach's Prelude in C, straight out of Klavuro. Nothing edited by hand.</sub></p>
 
 <p align="center">
   <img src="docs/media/looks.jpg" width="760" alt="The Watercolour, Journal, Riso print and Moonlit looks"><br>
@@ -52,12 +56,12 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🎹 MIDI in, video out</h3>
-      Every note lands on the exact key, left hand in one colour, right hand in another.
+      <h3>🎧 Recording in, notes out</h3>
+      An mp3, a phone recording or a video of someone playing. Klavuro listens with a piano only model, writes down the notes and the pedal, and keeps the real sound. You can save what it heard as a MIDI too.
     </td>
     <td width="50%" valign="top">
-      <h3>🎧 No MIDI? Use a recording</h3>
-      An mp3, a phone recording or a video of someone playing. NoteFall listens with a piano only model, writes down the notes and the pedal, and keeps the real sound. You can save what it heard as a MIDI too.
+      <h3>🎹 A video of every note</h3>
+      From a recording or a MIDI file. Every note lands on the exact key, left hand in one colour, right hand in another.
     </td>
   </tr>
   <tr>
@@ -87,7 +91,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/app-dark.png">
-    <img src="docs/media/app-light.png" width="820" alt="The NoteFall app on Windows">
+    <img src="docs/media/app-light.png" width="820" alt="The Klavuro app on Windows">
   </picture>
 </p>
 
@@ -105,19 +109,19 @@
     <td valign="top">
       1. Download the <b>Setup.exe</b><br>
       2. Open it and click <b>Install</b><br>
-      3. Find NoteFall in the Start menu<br>
+      3. Find Klavuro in the Start menu<br>
       <br>
       No admin password needed.
     </td>
     <td valign="top">
       1. Download the <b>mac-arm64.dmg</b><br>
-      2. Open it and drag NoteFall onto <b>Applications</b><br>
+      2. Open it and drag Klavuro onto <b>Applications</b><br>
       <br>
       Older Intel Mac? Take the <b>mac-x64.dmg</b> instead. Not sure? Apple menu → <b>About This Mac</b>.
     </td>
     <td valign="top">
       1. Download the <b>linux-x64.tar.gz</b><br>
-      2. Unpack it and open <b>NoteFall</b> inside the folder<br>
+      2. Unpack it and open <b>Klavuro</b> inside the folder<br>
       <br>
       Or use the one line installer below.
     </td>
@@ -134,10 +138,10 @@
 <summary><b>My computer says the app might be unsafe</b></summary>
 <br>
 
-That's because the app isn't signed by a big company (signing costs money every year). The files on the download page come straight from me, so only get NoteFall from there.
+That's because the app isn't signed by a big company (signing costs money every year). The files on the download page come straight from me, so only get Klavuro from there.
 
 - **Windows:** click **More info**, then **Run anyway**.
-- **Mac:** open NoteFall once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Mac:** open Klavuro once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 You only do this once.
 
@@ -147,7 +151,7 @@ You only do this once.
 <summary><b>How do updates work?</b></summary>
 <br>
 
-NoteFall checks for a new version when it opens, and you can check any time with **Check for updates** (in the three dots menu on Windows, under **Create Video** on Mac and Linux). On Windows one click downloads the new version, installs it and reopens the app. On Mac and Linux it opens the download page.
+Klavuro checks for a new version when it opens, and you can check any time with **Check for updates** (in the three dots menu on Windows, under **Create Video** on Mac and Linux). On Windows one click downloads the new version, installs it and reopens the app. On Mac and Linux it opens the download page.
 
 On 0.3.0 or older, download the new version by hand once. After that it's automatic.
 
@@ -157,7 +161,7 @@ On 0.3.0 or older, download the new version by hand once. After that it's automa
 <summary><b>Prefer a one line installer?</b></summary>
 <br>
 
-It downloads the newest version, adds NoteFall to your apps, needs no admin password, and you can run it again any time to update.
+It downloads the newest version, adds Klavuro to your apps, needs no admin password, and you can run it again any time to update.
 
 **Windows:** open **PowerShell**, paste this and press Enter:
 
@@ -226,7 +230,7 @@ curl -LsSf https://raw.githubusercontent.com/Suma-Udd/notefall/main/scripts/inst
 
 ## Credits
 
-NoteFall stands on the shoulders of some great free projects:
+Klavuro stands on the shoulders of some great free projects:
 
 | what | who and license |
 | --- | --- |
@@ -244,6 +248,6 @@ NoteFall stands on the shoulders of some great free projects:
 
 <p align="center">
   <img src="docs/media/logo.png" width="48" alt=""><br>
-  NoteFall is free. <a href="LICENSE">What you can do with it</a>.<br>
+  Klavuro is free. <a href="LICENSE">What you can do with it</a>.<br>
   If it helped you, a ⭐ helps other people find it.
 </p>

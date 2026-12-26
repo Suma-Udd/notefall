@@ -1,13 +1,13 @@
 # Transkun piano model
 
-NoteFall for Windows listens to piano recordings with Transkun, from
+Klavuro for Windows listens to piano recordings with Transkun, from
 
 > Yujia Yan and Zhiyao Duan, "Scoring Intervals using Non-Hierarchical
 > Transformer for Automatic Piano Transcription", ISMIR 2024.
 > https://arxiv.org/abs/2404.09466
 
 The checkpoint is the one in the authors' `transkun` 2.0.1 pip package.
-NoteFall converts it to ONNX
+Klavuro converts it to ONNX
 and publishes that file on this repo's `piano-model-2` release. The note
 decoding is ported from the same package,
 which is under the MIT licence:
