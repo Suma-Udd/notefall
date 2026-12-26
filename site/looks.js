@@ -12,7 +12,7 @@ function follow(v, t) {
   else v.playbackRate = Math.abs(off) > .04 ? 1 + Math.sign(off) * .06 : 1;
 }
 
-function tenLooks({ look, calm, tall, time, pick, covered }) {
+function tenLooks({ made, look, calm, tall, time, pick, covered }) {
   const ALL = [
     ['default', 'Midnight', '#070911', '#48dea0', '600 1px "NF Display"'], ['paper', 'Paper', '#f0ebe0', '#342a26', '700 1px "NF Kalam"'],
     ['sunset', 'Sunset', '#140711', '#ff8c50', '600 1px "NF Display"'], ['watercolour', 'Watercolour', '#f6f1e8', '#3e383e', 'italic 400 1px "NF Serif"'],
@@ -42,13 +42,13 @@ function tenLooks({ look, calm, tall, time, pick, covered }) {
     shape = s;
     if (film) film.pause();
     still = new Image();
-    still.src = `img/all-${s}.jpg`;
+    still.src = `img/${made}/all-${s}.jpg`;
     if (!calm) {
       film = document.createElement('video');
       film.muted = film.playsInline = film.loop = true;
       film.setAttribute('muted', ''); film.setAttribute('playsinline', '');
       film.preload = 'auto';
-      film.src = `video/all-${s}.mp4`;
+      film.src = `video/${made}/all-${s}.mp4`;
     }
     for (const n of notes) document.fonts.load(n.font(20)).catch(() => {});
   }
@@ -92,7 +92,7 @@ function tenLooks({ look, calm, tall, time, pick, covered }) {
       const u0 = Math.max((x0 - ix) / iw * cw, pad), u1 = Math.min((x1 - ix) / iw * cw, cw - pad);
       if (u1 > u0) g.drawImage(src, (n.i % cols) * cw + u0, Math.floor(n.i / cols) * ch + pad, u1 - u0, ch - 2 * pad, x0, iy, x1 - x0, ih);
       /* the picture melts into the paper at the top, the same way as the video under it */
-      const top = H - stageH + drop, a = mix(0, narrow ? (stageH - H + 440) / stageH : .14, open), b = mix(.3, narrow ? (stageH - H + 530) / stageH : .46, open);
+      const top = H - stageH + drop, a = mix(0, narrow ? (stageH - H + 440) / stageH : Math.min(.14, (stageH - W * .22 - 60) / stageH), open), b = mix(.3, narrow ? (stageH - H + 530) / stageH : Math.min(.46, (stageH - W * .22) / stageH), open);
       const fade = g.createLinearGradient(0, top + a * stageH, 0, top + b * stageH);
       fade.addColorStop(0, n.bg); fade.addColorStop(1, clear(n.bg));
       g.fillStyle = fade; g.fillRect(x, y, w, h);

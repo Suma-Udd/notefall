@@ -1,5 +1,6 @@
 {
 const $ = s => document.querySelector(s), root = document.documentElement;
+const MADE = 'v4'; // folder of the current renders, a new name so nobody sees old ones from their cache
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tall = matchMedia('(max-width: 640px)');
 const tune = $('#tune'), stage = $('#stage'), sound = $('#sound');
@@ -14,14 +15,14 @@ const make = src => {
   v.src = src;
   return v;
 };
-const file = shape => `video/${look}-${shape}.mp4`;
+const file = shape => `video/${MADE}/${look}-${shape}.mp4`;
 const moving = () => !calm || !tune.paused;
 const start = v => { if (moving()) v.play().catch(() => {}); };
 
 /* the new look fades in at the same beat, then the old one goes */
 function show() {
   const old = main, v = make(file(tall.matches ? 'tall' : 'wide'));
-  v.poster = `img/first-${look}-${tall.matches ? 'tall' : 'wide'}.jpg`;
+  v.poster = `img/${MADE}/first-${look}-${tall.matches ? 'tall' : 'wide'}.jpg`;
   main = v;
   stage.append(v);
   const now = () => !tune.paused ? tune.currentTime : ten.now() ?? (old ? old.currentTime : 0);
@@ -37,7 +38,7 @@ tall.addEventListener('change', show);
 
 /* ---- looks: looks.js draws the ten of them and says which one was picked ---- */
 const ten = tenLooks({
-  look, calm, tall,
+  made: MADE, look, calm, tall,
   time: hidden => !tune.paused ? tune.currentTime : hidden || !main ? null : main.currentTime,
   covered(yes, t) {
     if (yes) return main.pause();
@@ -79,7 +80,7 @@ const scan = $('#scan'), line = $('#line');
 let scanVideo = null, seen = false, touched = calm;
 function loadScan() {
   const v = make(file('tall'));
-  v.poster = `img/first-${look}-tall.jpg`;
+  v.poster = `img/${MADE}/first-${look}-tall.jpg`;
   $('.scan-pic').replaceChildren(v);
   scanVideo = v;
   if (seen && !calm) v.play().catch(() => {});
