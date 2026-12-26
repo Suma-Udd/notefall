@@ -6,6 +6,10 @@ name: Tidy pull requests
 on:
   pull_request:
     types: [opened, edited, reopened]
+  # Once when this file lands on main: clean every pull request, open ones too
+  push:
+    branches: [main]
+    paths: [".github/workflows/tidy-prs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +21,7 @@ concurrency:
 jobs:
   tidy:
     # Skipped (and free) when there is nothing to do
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.body, 'Generated ')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.body, 'Generated ')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
