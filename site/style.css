@@ -123,7 +123,9 @@ summary::-webkit-details-marker{display:none}
 .ask summary{position:relative;padding:20px 44px 20px 0;font-size:18px;font-weight:500;letter-spacing:-.015em}
 .ask details:first-child summary{padding-top:8px}
 .ask summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-7px;border:solid;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);transition:transform .3s var(--ease)}
-.ask details[open] summary::after{transform:translateY(4px) rotate(-135deg)}
+.ask details[open]:not(.shut) summary::after{transform:translateY(4px) rotate(-135deg)}
+.ask details p{transition:opacity .3s,transform .42s var(--ease)}.ask .shut p{opacity:0;transform:translateY(-8px)}
+@starting-style{.ask details[open] p{opacity:0;transform:translateY(-8px)}}
 
 footer{background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;padding:44px max(20px,calc(50vw - 620px)) 56px;font-size:15px;color:var(--ink2);transition:background .6s}
 footer p:first-child{max-width:40em}

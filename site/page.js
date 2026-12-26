@@ -149,6 +149,25 @@ if (phone) {
 else if (/Macintosh/.test(ua)) { get.textContent = 'Download for Mac'; get.href = '#download'; }
 else if (/Linux/.test(ua)) { get.textContent = 'Download for Linux'; get.dataset.file = 'linux-x64.tar.gz'; }
 
+/* ---- questions: one open at a time, and they slide ---- */
+const asks = [...document.querySelectorAll('.ask details')];
+const slide = (d, open) => {
+  if (open === (d.open && !d.classList.contains('shut'))) return;
+  const from = d.offsetHeight;
+  d.getAnimations().forEach(a => a.cancel());
+  d.classList.toggle('shut', !open);
+  if (open) d.open = true;
+  const to = open ? d.offsetHeight : d.firstElementChild.offsetHeight + 1;
+  const done = () => { if (!open) { d.open = false; d.classList.remove('shut'); } };
+  if (calm) return done();
+  d.animate({ height: [from + 'px', to + 'px'], overflow: ['clip', 'clip'] }, { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }).onfinish = done;
+};
+for (const d of asks) d.firstElementChild.addEventListener('click', e => {
+  e.preventDefault();
+  const open = !d.open || d.classList.contains('shut');
+  for (const o of asks) slide(o, o === d && open);
+});
+
 /* straight to the file when GitHub answers, otherwise the links open the release page */
 fetch('https://api.github.com/repos/Suma-Udd/notefall/releases/latest').then(r => r.ok ? r.json() : Promise.reject()).then(rel => {
   for (const a of document.querySelectorAll('[data-file]')) {
