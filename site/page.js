@@ -1,6 +1,6 @@
 {
 const $ = s => document.querySelector(s), root = document.documentElement;
-const MADE = 'v5'; // folder of the current renders, a new name so nobody sees old ones from their cache
+const MADE = 'v6'; // folder of the current renders, a new name so nobody sees old ones from their cache
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tall = matchMedia('(max-width: 640px)');
 const tune = $('#tune'), stage = $('#stage'), sound = $('#sound');
